@@ -16,16 +16,54 @@ class Gaffr_Rugby_Plugin_Test extends WP_UnitTestCase {
 	 */
 	public function test_uses_only_what_is_public() {
 		$private = array();
-		foreach ( array_merge( glob( dirname( __DIR__ ) . '/*.php' ), glob( dirname( __DIR__ ) . '/includes/*.php' ) ) as $file ) {
+		$root    = dirname( __DIR__ ) . '/';
+		$files   = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ) );
+		$checked = 0;
+		foreach ( new RegexIterator( $files, '/\.php$/' ) as $file ) {
+			if ( preg_match( '#^(demo|tests)/#', substr( $file, strlen( $root ) ) ) ) {
+				continue;
+			}
+			++$checked;
 			foreach ( token_get_all( file_get_contents( $file ) ) as $token ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.
-				$is_name = is_array( $token ) && in_array( $token[0], array( T_STRING, T_CONSTANT_ENCAPSED_STRING ), true );
-				$name    = $is_name ? trim( $token[1], '\'"' ) : '';
+				$is_name = is_array( $token ) && in_array( $token[0], array( T_STRING, T_NAME_FULLY_QUALIFIED, T_CONSTANT_ENCAPSED_STRING ), true );
+				$name    = $is_name ? trim( $token[1], '\\\'"' ) : '';
 				if ( preg_match( '/^_?gaffr_(?!rugby_)/i', $name ) && ! in_array( $name, array( 'gaffr_icons', 'gaffr_kinds', 'gaffr_sports' ), true ) ) {
 					$private[] = basename( $file ) . ': ' . $name;
 				}
 			}
 		}
+		$this->assertGreaterThan( 1, $checked );
 		$this->assertSame( array(), $private );
+	}
+
+	/**
+	 * An editor finds rugby in the inserter: that is the only way to choose it.
+	 */
+	public function test_variations() {
+		foreach ( array( 'liveblog', 'timeline', 'lineup', 'standings', 'match-stats' ) as $name ) {
+			$type      = WP_Block_Type_Registry::get_instance()->get_registered( 'gaffr/' . $name );
+			$variation = array_column( $type->get_variations(), null, 'name' )['gaffr-rugby'];
+			$this->assertSame( array( 'inserter' ), $variation['scope'] );
+			if ( 'match-stats' === $name ) {
+				$this->assertNotEmpty( $variation['innerBlocks'] );
+				continue;
+			}
+			$this->assertSame( 'rugby', $variation['attributes']['sport'] );
+			$this->assertSame( array(), array_diff_key( $variation['attributes'], $type->attributes ) );
+		}
+	}
+
+	/**
+	 * A lineup has the markings and the places of the sport.
+	 */
+	public function test_lineup_on_its_field() {
+		$attributes    = gaffr_rugby_attributes( 'gaffr/lineup' ) + array( 'players' => array( array( 'name' => 'Rushby' ) ) );
+		$lineup        = render_block( parse_blocks( get_comment_delimited_block_content( 'gaffr/lineup', $attributes, '' ) )[0] );
+		$sport         = gaffr_rugby_sport( array() )['rugby'];
+		list( $x, $y ) = $sport['formations'][ $attributes['formation'] ]['places'][0];
+		$this->assertStringContainsString( 'has-pitch-rugby', $lineup );
+		$this->assertStringContainsString( trim( $sport['field']['shapes'], '</>' ), $lineup );
+		$this->assertStringContainsString( sprintf( '--gaffr-x:%.2F%%;--gaffr-y:%.2F%%', $x, $y ), $lineup );
 	}
 
 	/**
