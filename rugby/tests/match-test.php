@@ -161,16 +161,17 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 				array( '60', 'rugby-review' ),
 				array( '63', 'rugby-red-card-20', 'home', 'Orrick' ),
 				array( '71', 'rugby-try', 'home', 'Tolliver' ),
+				array( '76', 'rugby-penalty-try', 'away', 'Vell' ),
 				array( '80+1', 'full-time' ),
 			)
 		);
 		$this->assertSame(
 			array(
-				'22-8',
+				'22-15',
 				'Full-time',
 				'ended',
 				'Quillan 6′ (pen), 18′ (con) | Tolliver 17′ (try), 71′ (try) | Penalty try 34′',
-				'Yoxall 25′ (try) | Garrick 40+2′ (drop)',
+				'Yoxall 25′ (try) | Garrick 40+2′ (drop) | Vell 76′ (pen try)',
 			),
 			$this->read_score()
 		);

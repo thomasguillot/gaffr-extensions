@@ -14,7 +14,7 @@ Rugby union and sevens for the Gaffr blocks: live scoring, the fifteen on their 
 
 Gaffr has blocks for match days: a live blog, a scoreboard, a timeline, stats, lineups and a league table. They are made for soccer. This plugin adds rugby union and sevens. It needs [Gaffr](https://github.com/thomasguillot/gaffr).
 
-* **Live blog.** Choose Try, Conversion, Penalty, Drop goal or Penalty try, with the team and the player. There is also Missed kick, 20-minute red card and TMO review.
+* **Live blog.** Choose Try, Conversion, Penalty goal, Drop goal or Penalty try, with the team and the player. There is also Missed kick, 20-minute red card and TMO review.
 * **Scoreboard.** It adds up the points and lists who scored, when and how: "Quillan 6′ (pen), 18′ (con)".
 * **Lineup.** Fifteens or sevens on a rugby field, with the replacements. Yellow and red cards and replacements come from the live blog, or enter them by hand.
 * **Standings.** A column for bonus points.

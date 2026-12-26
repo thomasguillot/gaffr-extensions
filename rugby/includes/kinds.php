@@ -34,7 +34,7 @@ function gaffr_rugby_kinds( $kinds ) {
 			'points' => 2,
 		),
 		'rugby-penalty'     => array(
-			'label'  => __( 'Penalty', 'gaffr-rugby' ),
+			'label'  => __( 'Penalty goal', 'gaffr-rugby' ),
 			'short'  => _x( 'pen', 'penalty, abbreviated', 'gaffr-rugby' ),
 			'icon'   => 'rugby-kick',
 			'points' => 3,
@@ -47,6 +47,7 @@ function gaffr_rugby_kinds( $kinds ) {
 		),
 		'rugby-penalty-try' => array(
 			'label'  => __( 'Penalty try', 'gaffr-rugby' ),
+			'short'  => _x( 'pen try', 'penalty try, abbreviated', 'gaffr-rugby' ),
 			'icon'   => 'rugby-ball',
 			'points' => 7,
 		),
