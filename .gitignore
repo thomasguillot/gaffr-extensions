@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+.*/
+!.github/
+!.well-known/
+!.wordpress-org/
+node_modules/
+release/
+vendor/
+*.zip
+*.cache

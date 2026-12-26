@@ -1,0 +1,27 @@
+{
+	"name": "thomasguillot/gaffr-extensions",
+	"description": "Extensions for Gaffr, the sports and live-coverage blocks for WordPress",
+	"license": "GPL-2.0-or-later",
+	"require-dev": {
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"wp-coding-standards/wpcs": "^3.0",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"phpcsstandards/phpcsutils": "^1.0",
+		"phpcsstandards/phpcsextra": "^1.0",
+		"yoast/phpunit-polyfills": "^4.0",
+		"phpunit/phpunit": "^9.6"
+	},
+	"scripts": {
+		"lint": "@php bin/each.php phpcs",
+		"lint:fix": "@php bin/each.php phpcbf",
+		"test": "@php bin/each.php phpunit"
+	},
+	"config": {
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		},
+		"platform": {
+			"php": "8.3"
+		}
+	}
+}

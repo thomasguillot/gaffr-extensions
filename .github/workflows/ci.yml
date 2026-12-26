@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  # A release runs these checks before it publishes anything.
+  workflow_call:
+
+concurrency:
+  # The prefix keeps a called run out of the caller's group, which would cancel it.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and build the zips
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+
+      - run: composer install --no-interaction --no-progress
+
+      - run: composer lint
+
+      - run: npm test
+
+      - run: npm run release:archive
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extensions
+          path: release/*.zip
+          if-no-files-found: error
+
+  phpunit:
+    name: Test (PHP ${{ matrix.php }}, multisite ${{ matrix.multisite }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.3'
+            multisite: 0
+          - php: '8.6'
+            multisite: 0
+          - php: '8.3'
+            multisite: 1
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      WP_VERSION: '7.2'
+      WP_MULTISITE: ${{ matrix.multisite }}
+      WP_TESTS_DIR: /tmp/wordpress-develop/tests/phpunit
+      GAFFR_DIR: /tmp/gaffr
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          tools: composer
+          coverage: none
+
+      - run: composer install --no-interaction --no-progress
+
+      - name: Get the latest release of Gaffr
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/gaffr.zip https://github.com/thomasguillot/gaffr/releases/latest/download/gaffr.zip
+          unzip -q /tmp/gaffr.zip -d /tmp
+
+      - name: Install WordPress and its test library
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://wordpress.org/wordpress-$WP_VERSION.tar.gz" | tar -xz -C /tmp
+          git clone --quiet --depth 1 --branch "$WP_VERSION.0" --filter=blob:none --sparse https://github.com/WordPress/wordpress-develop.git /tmp/wordpress-develop
+          git -C /tmp/wordpress-develop sparse-checkout set tests/phpunit/includes tests/phpunit/data
+          sed \
+            -e "s|dirname( __FILE__ ) . '/src/'|'/tmp/wordpress/'|" \
+            -e 's/youremptytestdbnamehere/wordpress_tests/' \
+            -e 's/yourusernamehere/root/' \
+            -e 's/yourpasswordhere/root/' \
+            -e 's/localhost/127.0.0.1/' \
+            /tmp/wordpress-develop/wp-tests-config-sample.php > /tmp/wordpress-develop/wp-tests-config.php
+
+      - run: composer test
