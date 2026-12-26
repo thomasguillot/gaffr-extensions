@@ -231,7 +231,8 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 		add_filter( 'gaffr_icons', 'gaffr_rugby_icons' );
 		$this->assertSame( $score, $this->read_score() );
 		$this->assertSame( $table, $this->read( 'standings' ) );
-		$this->assertStringContainsString( 'Try In at the corner.', $this->read( 'timeline' ) );
+		$this->assertStringContainsString( '17′ Brackenholt: Try Tolliver', $this->read( 'timeline' ) );
+		$this->assertStringContainsString( 'In at the corner.', $this->read( 'liveblog' ) );
 	}
 
 	/**
