@@ -52,7 +52,7 @@ function gaffr_rugby_sport( $sports ) {
 			'rugby-bonus' => array(
 				'short'    => _x( 'BP', 'bonus points', 'gaffr-rugby' ),
 				'label'    => __( 'Bonus points', 'gaffr-rugby' ),
-				// On a phone they explain the points better than W, D and L, which have 70.
+				// In a narrow table they explain the points better than W, D and L, which have 70.
 				'priority' => 75,
 			),
 			'points'      => array(

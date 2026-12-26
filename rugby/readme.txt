@@ -62,7 +62,7 @@ No. Competitions award them in different ways, so you type them into the table. 
 
 = Where are the points for and against? =
 
-In the columns PF and PA. They show where the table has room for them. If they are missing in a post, make the table wide. The points difference counts them either way. A phone shows played, points difference, bonus points and points, and the smallest ones leave out the bonus points.
+In the columns PF and PA. They show where the table has room for them. If they are missing in a post, make the table wide. The points difference counts them either way. A phone shows played, points difference and points, and the bonus points when there is room.
 
 = Does it do rugby league? =
 

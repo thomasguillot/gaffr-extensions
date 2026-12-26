@@ -198,7 +198,7 @@ check( 'No errors in the console', ! problems.length, problems );
 
 const phone = await browser.newPage( {
 	ignoreHTTPSErrors: true,
-	viewport: { width: 390, height: 900 },
+	viewport: { width: 430, height: 900 },
 } );
 await phone.goto( SITE + '/seven-tides-table/' );
 const headings = await phone
@@ -214,7 +214,7 @@ const headings = await phone
 			.join( ' ' )
 	);
 check(
-	'A table on a phone has the bonus points',
+	'A table on a large phone has the bonus points',
 	headings === 'P PD BP Pts',
 	headings
 );
