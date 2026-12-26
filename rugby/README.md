@@ -99,6 +99,18 @@ Try it now. Put your folder in `wp-content/plugins` as `gaffr-hockey`, or link i
 
 In `includes/sport.php`, change the columns, formations and field, or remove what you do not need. All three are optional.
 
+A table shows the columns that fit. A `priority` from 1 to 99 says how early one of yours leaves a narrow table: the lowest goes first. Without one it goes after goals for and against, and before wins, draws and losses. Bonus points say more on a phone than those three, which have 70, so rugby gives them 75:
+
+```php
+'rugby-bonus' => array(
+	'short'    => _x( 'BP', 'bonus points', 'gaffr-rugby' ),
+	'label'    => __( 'Bonus points', 'gaffr-rugby' ),
+	'priority' => 75,
+),
+```
+
+The columns of Gaffr need no priority: `difference` has 90, `played` 80, and `for` and `against` 40. Keep it to a few columns on a phone, and look at the table at 320 and 390 pixels.
+
 The numbers of a formation have to add up to the players in it. Without your plugin, Gaffr puts the first number at the bottom of the field. Place the first players at the bottom too, and the team does not turn around. Rugby has them at the top, because its shirts are numbered from the front.
 
 ### 5. Change the rest

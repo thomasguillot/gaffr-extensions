@@ -196,6 +196,30 @@ check(
 );
 check( 'No errors in the console', ! problems.length, problems );
 
+const phone = await browser.newPage( {
+	ignoreHTTPSErrors: true,
+	viewport: { width: 390, height: 900 },
+} );
+await phone.goto( SITE + '/seven-tides-table/' );
+const headings = await phone
+	.locator( '.gaffr-standings__table thead th' )
+	.evaluateAll( ( cells ) =>
+		cells
+			.filter(
+				( cell ) =>
+					window.getComputedStyle( cell ).visibility === 'visible'
+			)
+			.map( ( { firstElementChild: short } ) => short?.textContent )
+			.slice( 2 )
+			.join( ' ' )
+	);
+check(
+	'A table on a phone has the bonus points',
+	headings === 'P PD BP Pts',
+	headings
+);
+await phone.close();
+
 for ( const width of [ 320, 1280 ] ) {
 	for ( const colorScheme of [ 'light', 'dark' ] ) {
 		const reader = await browser.newPage( {

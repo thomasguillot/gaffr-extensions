@@ -50,8 +50,10 @@ function gaffr_rugby_sport( $sports ) {
 				'label' => __( 'Points difference', 'gaffr-rugby' ),
 			),
 			'rugby-bonus' => array(
-				'short' => _x( 'BP', 'bonus points', 'gaffr-rugby' ),
-				'label' => __( 'Bonus points', 'gaffr-rugby' ),
+				'short'    => _x( 'BP', 'bonus points', 'gaffr-rugby' ),
+				'label'    => __( 'Bonus points', 'gaffr-rugby' ),
+				// On a phone they explain the points better than W, D and L, which have 70.
+				'priority' => 75,
 			),
 			'points'      => array(
 				'short' => _x( 'Pts', 'points', 'gaffr-rugby' ),

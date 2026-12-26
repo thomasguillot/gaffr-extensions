@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T17:38:09+00:00\n"
+"POT-Creation-Date: 2026-12-26T19:39:04+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 3.0.0-alpha-6a34f2f\n"
 "X-Domain: gaffr-rugby\n"
@@ -218,24 +218,24 @@ msgstr ""
 msgid "Bonus points"
 msgstr ""
 
-#: includes/sport.php:57
+#: includes/sport.php:59
 msgctxt "points"
 msgid "Pts"
 msgstr ""
 
-#: includes/sport.php:58
+#: includes/sport.php:60
 msgid "Points"
 msgstr ""
 
-#: includes/sport.php:63
+#: includes/sport.php:65
 msgid "Fifteens"
 msgstr ""
 
-#: includes/sport.php:84
+#: includes/sport.php:86
 msgid "Sevens"
 msgstr ""
 
-#: includes/sport.php:97
+#: includes/sport.php:99
 msgid "Rugby markings"
 msgstr ""
 

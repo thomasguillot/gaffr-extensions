@@ -62,7 +62,7 @@ No. Competitions award them in different ways, so you type them into the table. 
 
 = Where are the points for and against? =
 
-In the columns PF and PA. A table that is too wide for its place leaves them out first, for example on a phone, or in a post when Form is on. The points difference still counts them. To see them next to Form, make the table wide.
+In the columns PF and PA. They show where the table has room for them. If they are missing in a post, make the table wide. The points difference counts them either way. A phone shows played, points difference, bonus points and points, and the smallest ones leave out the bonus points.
 
 = Does it do rugby league? =
 
