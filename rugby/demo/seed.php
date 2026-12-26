@@ -201,14 +201,14 @@ function gaffr_rugby_demo_match() {
 function gaffr_rugby_demo_table() {
 	$rows = array();
 	foreach ( array(
-		array( 'Brackenholt', 9, 7, 0, 2, '241:168', '+73', 5, 33 ),
-		array( 'Port Vessel', 9, 6, 1, 2, '219:171', '+48', 6, 32 ),
-		array( 'Saltmarrow', 9, 6, 0, 3, '228:187', '+41', 7, 31 ),
-		array( 'Withy Cross', 9, 4, 1, 4, '190:196', '−6', 4, 22 ),
-		array( 'Sandrell', 9, 3, 0, 6, '164:215', '−51', 4, 16 ),
-		array( 'Osmery End', 9, 0, 0, 9, '121:226', '−105', 3, 3 ),
+		array( 'Brackenholt', 9, 7, 0, 2, '241', '168', 5, 33 ),
+		array( 'Port Vessel', 9, 6, 1, 2, '219', '171', 6, 32 ),
+		array( 'Saltmarrow', 9, 6, 0, 3, '228', '187', 7, 31 ),
+		array( 'Withy Cross', 9, 4, 1, 4, '190', '196', 4, 22 ),
+		array( 'Sandrell', 9, 3, 0, 6, '164', '215', 4, 16 ),
+		array( 'Osmery End', 9, 0, 0, 9, '121', '226', 3, 3 ),
 	) as $row ) {
-		$rows[] = array_map( 'strval', array_combine( array( 'team', 'played', 'won', 'drawn', 'lost', 'goals', 'difference', 'rugby-bonus', 'points' ), $row ) );
+		$rows[] = array_map( 'strval', array_combine( array( 'team', 'played', 'won', 'drawn', 'lost', 'for', 'against', 'rugby-bonus', 'points' ), $row ) );
 	}
 	gaffr_rugby_demo_post(
 		'seven-tides-table',

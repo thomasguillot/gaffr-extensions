@@ -32,12 +32,17 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 			'bench'      => array( array( 'name' => 'Hobley' ) ),
 		);
 		$table         = array(
-			'sport'  => $sport,
-			'labels' => array( 'difference' => 'PD' ),
-			'rows'   => array(
+			'sport'       => $sport,
+			'showForm'    => true,
+			'showUpdated' => true,
+			'updated'     => 1000,
+			'labels'      => gaffr_rugby_attributes( 'gaffr/standings' )['labels'],
+			'rows'        => array(
 				array(
 					'team'        => 'Brackenholt',
-					'difference'  => '+73',
+					'for'         => '241',
+					'against'     => '168',
+					'form'        => 'WWDLW',
 					'rugby-bonus' => '5',
 					'points'      => '33',
 				),
@@ -180,7 +185,10 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 		$lineup = $this->read( 'lineup' );
 		$this->assertStringContainsString( 'Orrick yellow card', $lineup );
 		$this->assertStringContainsString( 'Quillan went off 55′', $lineup );
-		$this->assertStringContainsString( 'P W D L F:A PD BP Pts', preg_replace( '/ (Played|Won|Drawn|Lost|Points for and against|Points difference|Bonus points)/', '', $this->read( 'standings' ) ) );
+		$table = preg_replace( '/ (Played|Won|Drawn|Lost|Points for|Points against|Points difference|Bonus points|Points)(?= )/', '', $this->read( 'standings' ) );
+		$this->assertStringContainsString( 'P W D L PF PA PD BP Pts Form Form', $table );
+		$this->assertStringContainsString( '241 168 +73 5 33 W W D L W Last five: won, won, drawn, lost, won', $table );
+		$this->assertStringContainsString( 'Last updated', $table );
 	}
 
 	/**
@@ -215,8 +223,8 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 		$this->send( 'PUT', '/entries/' . $entry['id'], array( 'content' => 'In at the corner.' ) );
 		$this->assertStringContainsString( 'Tolliver', $this->read( 'lineup' ) );
 		$this->assertStringContainsString( 'Replacements', $this->read( 'lineup' ) );
-		$this->assertStringContainsString( '+73 33', $this->read( 'standings' ) );
-		$this->assertStringContainsString( 'PD', $this->read( 'standings' ) );
+		$this->assertStringContainsString( 'PF Points for PA Points against PD Points difference Pts Points', $this->read( 'standings' ) );
+		$this->assertStringContainsString( '241 168 +73 33', $this->read( 'standings' ) );
 
 		add_filter( 'gaffr_kinds', 'gaffr_rugby_kinds' );
 		add_filter( 'gaffr_sports', 'gaffr_rugby_sport' );
@@ -246,14 +254,14 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 			setup_postdata( get_post( $this->post_id ) );
 			$html = do_blocks( get_post( $this->post_id )->post_content );
 			return array(
-				// These count the blocks printed so far.
-				preg_replace( '/gaffr-(standings|key-events)-\d+/', '', $html ),
-				wp_json_encode( $this->send( 'GET', '/updates', array( 'timeline' => 1 ) ) ),
+				// These count the blocks printed so far, and the seconds.
+				preg_replace( '/gaffr-(standings|key-events)-\d+|"time":\d+/', '', html_entity_decode( $html ) ),
+				preg_replace( '/"time":\d+/', '', wp_json_encode( $this->send( 'GET', '/updates', array( 'timeline' => 1 ) ) ) ),
 			);
 		};
 
 		$with = $read();
-		$this->assertStringContainsString( 'Tolliver 13&#8242;', $with[0] );
+		$this->assertStringContainsString( 'Tolliver 13′', $with[0] );
 		$this->turn_off();
 		$this->assertSame( $read(), $with );
 	}

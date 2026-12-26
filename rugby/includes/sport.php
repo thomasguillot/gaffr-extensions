@@ -37,9 +37,13 @@ function gaffr_rugby_sport( $sports ) {
 				'short' => _x( 'L', 'lost', 'gaffr-rugby' ),
 				'label' => __( 'Lost', 'gaffr-rugby' ),
 			),
-			'goals'       => array(
-				'short' => _x( 'F:A', 'points for and against', 'gaffr-rugby' ),
-				'label' => __( 'Points for and against', 'gaffr-rugby' ),
+			'for'         => array(
+				'short' => _x( 'PF', 'points for', 'gaffr-rugby' ),
+				'label' => __( 'Points for', 'gaffr-rugby' ),
+			),
+			'against'     => array(
+				'short' => _x( 'PA', 'points against', 'gaffr-rugby' ),
+				'label' => __( 'Points against', 'gaffr-rugby' ),
 			),
 			'difference'  => array(
 				'short' => _x( 'PD', 'points difference', 'gaffr-rugby' ),

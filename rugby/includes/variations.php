@@ -29,14 +29,14 @@ function gaffr_rugby_attributes( $block ) {
 			'coachLabel'    => __( 'Head coach', 'gaffr-rugby' ),
 		),
 		'gaffr/standings' => array(
-			'labels'        => array(
-				'goals'          => _x( 'F:A', 'points for and against', 'gaffr-rugby' ),
-				'goalsName'      => __( 'Points for and against', 'gaffr-rugby' ),
+			'labels' => array(
+				'for'            => _x( 'PF', 'points for', 'gaffr-rugby' ),
+				'forName'        => __( 'Points for', 'gaffr-rugby' ),
+				'against'        => _x( 'PA', 'points against', 'gaffr-rugby' ),
+				'againstName'    => __( 'Points against', 'gaffr-rugby' ),
 				'difference'     => _x( 'PD', 'points difference', 'gaffr-rugby' ),
 				'differenceName' => __( 'Points difference', 'gaffr-rugby' ),
 			),
-			// With it, the points would not fit on a phone.
-			'hiddenColumns' => array( 'goals' ),
 		),
 	);
 	return array( 'sport' => 'rugby' ) + $attributes[ $block ];

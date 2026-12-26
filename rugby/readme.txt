@@ -17,7 +17,7 @@ Gaffr has blocks for match days: a live blog, a scoreboard, a timeline, stats, l
 * **Live blog.** Choose Try, Conversion, Penalty goal, Drop goal or Penalty try, with the team and the player. There is also Missed kick, 20-minute red card and TMO review.
 * **Scoreboard.** It adds up the points and lists who scored, when and how: "Quillan 6′ (pen), 18′ (con)".
 * **Lineup.** Fifteens or sevens on a rugby field, with the replacements. Yellow and red cards and replacements come from the live blog, or enter them by hand.
-* **Standings.** A column for bonus points.
+* **Standings.** Points for, points against, and bonus points have columns of their own. The points difference is worked out.
 * **Match stats.** Start with territory, carries, lineouts and more, and change them as you like.
 
 You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service.
@@ -62,7 +62,7 @@ No. Competitions award them in different ways, so you type them into the table. 
 
 = Where are the points for and against? =
 
-Hidden at first, so that the table fits on a phone. Select the table, open the block settings and turn on Points for and against under Columns.
+In the columns PF and PA. A table that is too wide for its place leaves them out first, for example on a phone, or in a post when Form is on. The points difference still counts them. To see them next to Form, make the table wide.
 
 = Does it do rugby league? =
 

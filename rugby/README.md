@@ -103,7 +103,7 @@ The numbers of a formation have to add up to the players in it. Without your plu
 
 ### 5. Change the rest
 
-- `includes/variations.php`: `formation` has to be one of yours from `includes/sport.php`. Then the words, such as "Replacements" and "Points for and against", the stats, and the blocks that you offer
+- `includes/variations.php`: `formation` has to be one of yours from `includes/sport.php`. Then the words, such as "Replacements" and "Points for", the stats, and the blocks that you offer
 - `includes/patterns.php`
 - `tests/match-test.php` and `tests/browser.mjs`: they play rugby matches, so they fail once your kinds are in
 - `tests/plugin-test.php`: keep it, and change it only if you offer other blocks or patterns
