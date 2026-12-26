@@ -1,0 +1,301 @@
+# Copyright (C) 2026 Thomas Guillot
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Gaffr Rugby 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/thomasguillot/gaffr-extensions/issues\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-26T15:22:55+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 3.0.0-alpha-6a34f2f\n"
+"X-Domain: gaffr-rugby\n"
+
+#. Plugin Name of the plugin
+#: gaffr-rugby.php:3
+msgid "Gaffr Rugby"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: gaffr-rugby.php:4
+msgid "https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby"
+msgstr ""
+
+#. Description of the plugin
+#: gaffr-rugby.php:5
+msgid "Rugby union and sevens for the Gaffr blocks: tries and kicks in the live blog, the fifteen on their field, and tables with bonus points."
+msgstr ""
+
+#. Author of the plugin
+#: gaffr-rugby.php:10
+msgid "Thomas Guillot"
+msgstr ""
+
+#. Author URI of the plugin
+#: gaffr-rugby.php:11
+msgid "https://thomasguillot.com/"
+msgstr ""
+
+#: gaffr-rugby.php:50
+msgid "Gaffr Rugby adds rugby to the blocks of Gaffr. To use it, install and activate Gaffr 1.0 or later."
+msgstr ""
+
+#: includes/kinds.php:25
+msgid "Try"
+msgstr ""
+
+#: includes/kinds.php:26
+msgctxt "way to score, after the minute"
+msgid "try"
+msgstr ""
+
+#: includes/kinds.php:31
+msgid "Conversion"
+msgstr ""
+
+#: includes/kinds.php:32
+msgctxt "conversion, abbreviated"
+msgid "con"
+msgstr ""
+
+#: includes/kinds.php:37
+msgid "Penalty goal"
+msgstr ""
+
+#: includes/kinds.php:38
+msgctxt "penalty, abbreviated"
+msgid "pen"
+msgstr ""
+
+#: includes/kinds.php:43
+msgid "Drop goal"
+msgstr ""
+
+#: includes/kinds.php:44
+msgctxt "drop goal, abbreviated"
+msgid "drop"
+msgstr ""
+
+#: includes/kinds.php:49
+msgid "Penalty try"
+msgstr ""
+
+#: includes/kinds.php:50
+msgctxt "penalty try, abbreviated"
+msgid "pen try"
+msgstr ""
+
+#: includes/kinds.php:55
+msgid "Missed kick"
+msgstr ""
+
+#: includes/kinds.php:60
+msgid "20-minute red card"
+msgstr ""
+
+#: includes/kinds.php:65
+msgid "TMO review"
+msgstr ""
+
+#: includes/patterns.php:56
+msgid "Rugby"
+msgstr ""
+
+#: includes/patterns.php:61
+msgid "Rugby Live Match"
+msgstr ""
+
+#: includes/patterns.php:62
+msgid "A live blog with a scoreboard, a timeline, stats and both lineups that follow it."
+msgstr ""
+
+#: includes/patterns.php:76
+msgid "Rugby Match Report"
+msgstr ""
+
+#: includes/patterns.php:77
+msgid "A final score, the story, the key moments, stats and both lineups."
+msgstr ""
+
+#: includes/patterns.php:85
+msgid "Full-time"
+msgstr ""
+
+#: includes/patterns.php:88
+msgid "Where was the match won, and who won it?"
+msgstr ""
+
+#: includes/patterns.php:89
+msgid "Key moments"
+msgstr ""
+
+#: includes/patterns.php:91
+msgid "Stats"
+msgstr ""
+
+#: includes/patterns.php:93
+msgid "Lineups"
+msgstr ""
+
+#: includes/sport.php:25
+msgctxt "played"
+msgid "P"
+msgstr ""
+
+#: includes/sport.php:26
+msgid "Played"
+msgstr ""
+
+#: includes/sport.php:29
+msgctxt "won"
+msgid "W"
+msgstr ""
+
+#: includes/sport.php:30
+msgid "Won"
+msgstr ""
+
+#: includes/sport.php:33
+msgctxt "drawn"
+msgid "D"
+msgstr ""
+
+#: includes/sport.php:34
+msgid "Drawn"
+msgstr ""
+
+#: includes/sport.php:37
+msgctxt "lost"
+msgid "L"
+msgstr ""
+
+#: includes/sport.php:38
+msgid "Lost"
+msgstr ""
+
+#: includes/sport.php:41
+#: includes/variations.php:33
+msgctxt "points for and against"
+msgid "F:A"
+msgstr ""
+
+#: includes/sport.php:42
+#: includes/variations.php:34
+msgid "Points for and against"
+msgstr ""
+
+#: includes/sport.php:45
+#: includes/variations.php:35
+msgctxt "points difference"
+msgid "PD"
+msgstr ""
+
+#: includes/sport.php:46
+#: includes/variations.php:36
+msgid "Points difference"
+msgstr ""
+
+#: includes/sport.php:49
+msgctxt "bonus points"
+msgid "BP"
+msgstr ""
+
+#: includes/sport.php:50
+msgid "Bonus points"
+msgstr ""
+
+#: includes/sport.php:53
+msgctxt "points"
+msgid "Pts"
+msgstr ""
+
+#: includes/sport.php:54
+msgid "Points"
+msgstr ""
+
+#: includes/sport.php:59
+msgid "Fifteens"
+msgstr ""
+
+#: includes/sport.php:80
+msgid "Sevens"
+msgstr ""
+
+#: includes/sport.php:93
+msgid "Rugby markings"
+msgstr ""
+
+#: includes/variations.php:28
+msgid "Replacements"
+msgstr ""
+
+#: includes/variations.php:29
+msgid "Head coach"
+msgstr ""
+
+#: includes/variations.php:54
+msgid "Possession"
+msgstr ""
+
+#: includes/variations.php:55
+msgid "Territory"
+msgstr ""
+
+#: includes/variations.php:56
+msgid "Carries"
+msgstr ""
+
+#: includes/variations.php:57
+msgid "Meters made"
+msgstr ""
+
+#: includes/variations.php:58
+msgid "Tackles made"
+msgstr ""
+
+#: includes/variations.php:59
+msgid "Turnovers won"
+msgstr ""
+
+#: includes/variations.php:60
+msgid "Lineouts won"
+msgstr ""
+
+#: includes/variations.php:61
+msgid "Scrums won"
+msgstr ""
+
+#: includes/variations.php:62
+msgid "Penalties conceded"
+msgstr ""
+
+#: includes/variations.php:76
+msgid "Rugby Live Blog"
+msgstr ""
+
+#: includes/variations.php:77
+msgid "Rugby Timeline"
+msgstr ""
+
+#: includes/variations.php:78
+msgid "Rugby Lineup"
+msgstr ""
+
+#: includes/variations.php:79
+msgid "Rugby Standings"
+msgstr ""
+
+#: includes/variations.php:80
+msgid "Rugby Match Stats"
+msgstr ""
+
+#: includes/variations.php:89
+msgid "rugby"
+msgstr ""
+
+#: includes/variations.php:89
+msgid "sevens"
+msgstr ""

@@ -143,6 +143,16 @@ npm install
 SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" node rugby/tests/browser.mjs
 ```
 
+## Translations
+
+The plugin is in English. [languages/gaffr-rugby.pot](languages/gaffr-rugby.pot) has all texts. Put a translation next to it, such as `gaffr-rugby-fr_FR.mo`. WordPress finds it by the `Domain Path` in the plugin header. After a change of a text, write the template again in the root of the repository:
+
+```bash
+wp i18n make-pot rugby rugby/languages/gaffr-rugby.pot --slug=gaffr-rugby --exclude=demo,tests --headers='{"Report-Msgid-Bugs-To":"https://github.com/thomasguillot/gaffr-extensions/issues"}'
+```
+
+Variations save words such as "Replacements" in the post, so those stay in the language they were added in.
+
 ## Demo
 
 [demo/seed.php](demo/seed.php) makes a made-up match and table on a throwaway site. Running it again replaces them:
