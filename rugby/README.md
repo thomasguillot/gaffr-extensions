@@ -1,0 +1,86 @@
+# Gaffr Rugby
+
+Rugby union and sevens for [Gaffr](https://github.com/thomasguillot/gaffr), and an example of how to add a sport to it.
+
+An extension of Gaffr is an ordinary WordPress plugin. It adds no blocks: it tells the blocks of Gaffr about another sport, with three filters, and offers them to editors with block variations and patterns. This one is five short PHP files. There is no JavaScript, no CSS and no build step.
+
+What the plugin does for editors is in [readme.txt](readme.txt).
+
+## How it is built
+
+| File | What it does | Uses |
+| --- | --- | --- |
+| [gaffr-rugby.php](gaffr-rugby.php) | Plugin header. Says so when Gaffr is missing. | `Requires Plugins` |
+| [includes/icons.php](includes/icons.php) | Draws the ball, the posts and a red card with a clock. | `gaffr_icons` |
+| [includes/kinds.php](includes/kinds.php) | What can happen in a match: a label, an icon and the points. | `gaffr_kinds` |
+| [includes/sport.php](includes/sport.php) | The columns of a table, the places of the players and the markings of the field. | `gaffr_sports` |
+| [includes/variations.php](includes/variations.php) | Rugby versions of five blocks in the inserter. | `get_block_type_variations` |
+| [includes/patterns.php](includes/patterns.php) | A live match and a match report to start from. | `register_block_pattern()` |
+
+Read them in this order. Each one works without the next.
+
+### What ties it together
+
+Blocks of Gaffr have an attribute `sport`, which is `soccer` unless something sets it. The variations and patterns set it to `rugby`:
+
+- A live blog or timeline with `"sport": "rugby"` offers the kinds that have `'sport' => 'rugby'`, next to those that every sport shares, such as cards, substitutions and half-time.
+- A lineup or table with it uses the field, places and columns from `gaffr_sports`.
+- A block without it is for soccer, and never sees any of this. A test compares a soccer post with and without the plugin.
+
+Scoring needs no code. A kind has `points`, and Gaffr adds them up.
+
+### What happens when it is turned off
+
+An extension must not break old posts when it goes. Gaffr helps, and this plugin does its part:
+
+- Gaffr saves the points with each entry, so the score and scorers stay.
+- The numbers of a formation, `3-2-3-2-4-1`, add up to fifteen. Without the plugin, Gaffr puts the players in rows of that size.
+- Words that Gaffr does not have, such as "Replacements" and "Points difference", are saved in the block by the variation.
+
+## Make your own
+
+1. Copy this folder and rename it. Give the plugin a name, a text domain and a prefix of its own.
+2. Replace `rugby` in the slugs of the icons, the kinds and the sport. The slug of a kind is saved with every entry, so choose it well: you cannot change it later. Start it with the name of your sport.
+3. Put in the kinds of your sport, with their points. Try it now: a live blog and a scoreboard are enough.
+4. Change the columns, formations and field, or remove what you do not need. All three are optional.
+5. Change the variations and patterns, then the tests.
+
+Only use what is in the [reference of Gaffr](https://github.com/thomasguillot/gaffr/blob/main/docs/reference.md). Functions that start with `gaffr_` are private and can change in any version. `tests/plugin-test.php` fails when the plugin uses one, so keep that test.
+
+What an extension can and cannot do yet is in [Add another sport](https://github.com/thomasguillot/gaffr/blob/main/docs/add-another-sport.md).
+
+## Decisions
+
+- **Points and cards** follow the [Laws of the Game](https://passport.world.rugby/laws-of-the-game/) of World Rugby: Law 8.1 for the points, Law 9 for the cards, and the variations for sevens.
+- **One icon for all kicks at goal.** The label next to it says which one it was.
+- **Only tries and the 20-minute red card are shown in a lineup**, besides the cards and substitutions of Gaffr. A kicker would have a row of posts.
+- **No bonus points by themselves.** Every competition has its own rules.
+- **No rugby league.** Its scores are worth other points, so it needs kinds of its own.
+
+## Tests
+
+They need the [WordPress test library](https://make.wordpress.org/core/handbook/testing/automated-testing/phpunit/) and a built copy of Gaffr:
+
+```bash
+composer install
+WP_TESTS_DIR=/path/to/tests/phpunit GAFFR_DIR=/path/to/gaffr composer test
+```
+
+Run it in the root of the repository. `composer lint` checks the coding standards.
+
+The browser test adds the blocks and patterns in the editor, looks for errors, and checks the demo page with axe-core on a phone and a desktop. It needs a throwaway site with both plugins active and the demo content:
+
+```bash
+npm install
+SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" node rugby/tests/browser.mjs
+```
+
+## Demo
+
+[demo/seed.php](demo/seed.php) makes a made-up match and table on a throwaway site. Running it again replaces them:
+
+```bash
+wp eval-file wp-content/plugins/gaffr-rugby/demo/seed.php
+```
+
+The clubs, players and places are invented, and the crests were drawn for this demo. `demo/`, `tests/` and this file are not in the plugin zip.

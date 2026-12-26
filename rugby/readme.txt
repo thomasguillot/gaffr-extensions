@@ -1,0 +1,75 @@
+=== Gaffr Rugby ===
+Contributors: thomasguillot
+Tags: rugby, live blog, scoreboard, lineup, league table
+Requires at least: 7.2
+Tested up to: 7.2
+Requires PHP: 8.3
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Rugby union and sevens for the Gaffr blocks: live scoring, the fifteen on their field, and tables with bonus points.
+
+== Description ==
+
+Gaffr has blocks for match days: a live blog, a scoreboard, a timeline, stats, lineups and a league table. They are made for soccer. This plugin adds rugby union and sevens. It needs [Gaffr](https://github.com/thomasguillot/gaffr).
+
+* **Live blog.** Choose Try, Conversion, Penalty, Drop goal or Penalty try, with the team and the player. There is also Missed kick, 20-minute red card and TMO review.
+* **Scoreboard.** It adds up the points and lists who scored, when and how: "Quillan 6′ (pen), 18′ (con)".
+* **Lineup.** Fifteens or sevens on a rugby field, with the replacements. Tries, cards and replacements come from the live blog, or enter them by hand.
+* **Standings.** A column for bonus points.
+* **Match stats.** Start with territory, carries, lineouts and more, and change them as you like.
+
+You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service.
+
+= Soccer on the same site =
+
+Soccer posts stay as they are. An editor chooses rugby by adding a rugby block or pattern. There is no setting.
+
+= For developers =
+
+The plugin is also an example of how to add a sport to Gaffr. It is a few small PHP files, without a build step. Read or copy it on [GitHub](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby).
+
+== Installation ==
+
+1. Install and activate Gaffr.
+2. Install and activate Gaffr Rugby.
+3. In a new post, open the block inserter, choose Patterns, then Rugby, and add Rugby Live Match or Rugby Match Report.
+
+Or search the block inserter for "rugby" and add one block at a time.
+
+== Frequently Asked Questions ==
+
+= How do I enter a minute after 40 or 80? =
+
+Type 40+2 or 80+1. Then the scoreboard knows that it is before half-time or full-time. In sevens, type 7+1 or 14+1.
+
+= How do I enter a yellow card that becomes a red card? =
+
+Publish a Yellow card, then a 20-minute red card or a Red card for the same player when the decision is made. The lineup shows both.
+
+= How do I switch a lineup to sevens? =
+
+Select the lineup and choose Sevens in its toolbar, where it says Fifteens.
+
+= Does it work out bonus points? =
+
+No. Competitions award them in different ways, so you type them into the table. The sum in the points column is yours too.
+
+= Where are the points for and against? =
+
+Hidden at first, so that the table fits on a phone. Select the table, open the block settings and turn on Points for and against under Columns.
+
+= Does it do rugby league? =
+
+No. League has other points for the same scores, and thirteen players.
+
+= What happens when I turn it off? =
+
+Scores, scorers, names and texts stay. The rugby labels and icons, the markings of the field and the bonus points no longer show. They are back when you turn the plugin on again.
+
+== Changelog ==
+
+= 1.0.0 =
+
+* Initial release

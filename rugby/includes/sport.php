@@ -1,0 +1,75 @@
+<?php
+/**
+ * The sport: columns of a table, and the field and places of a lineup.
+ *
+ * @package gaffr-rugby
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Add rugby to the sports.
+ *
+ * A formation is saved as its numbers. Without this plugin, Gaffr places the players in
+ * rows of that size, so the numbers have to add up to the team.
+ *
+ * @param array[] $sports Sports, keyed by slug.
+ * @return array[]
+ */
+function gaffr_rugby_sport( $sports ) {
+	$sports['rugby'] = array(
+		'columns'    => array(
+			'played'      => array( _x( 'P', 'played', 'gaffr-rugby' ), __( 'Played', 'gaffr-rugby' ) ),
+			'won'         => array( _x( 'W', 'won', 'gaffr-rugby' ), __( 'Won', 'gaffr-rugby' ) ),
+			'drawn'       => array( _x( 'D', 'drawn', 'gaffr-rugby' ), __( 'Drawn', 'gaffr-rugby' ) ),
+			'lost'        => array( _x( 'L', 'lost', 'gaffr-rugby' ), __( 'Lost', 'gaffr-rugby' ) ),
+			'goals'       => array( _x( 'F:A', 'points for and against', 'gaffr-rugby' ), __( 'Points for and against', 'gaffr-rugby' ) ),
+			'difference'  => array( _x( 'PD', 'points difference', 'gaffr-rugby' ), __( 'Points difference', 'gaffr-rugby' ) ),
+			'rugby-bonus' => array( _x( 'BP', 'bonus points', 'gaffr-rugby' ), __( 'Bonus points', 'gaffr-rugby' ) ),
+			'points'      => array( _x( 'Pts', 'points', 'gaffr-rugby' ), __( 'Points', 'gaffr-rugby' ) ),
+		),
+		'formations' => array(
+			'3-2-3-2-4-1' => array(
+				'label'  => __( 'Fifteens', 'gaffr-rugby' ),
+				// Across and down, in percent. Shirt 1 is first and the full-back last.
+				'places' => array(
+					array( 26, 10 ),
+					array( 50, 10 ),
+					array( 74, 10 ),
+					array( 37, 29 ),
+					array( 63, 29 ),
+					array( 18, 41 ),
+					array( 82, 41 ),
+					array( 50, 42.5 ),
+					array( 35, 55.5 ),
+					array( 60, 62 ),
+					array( 11, 82 ),
+					array( 35, 79.5 ),
+					array( 65, 79.5 ),
+					array( 89, 82 ),
+					array( 50, 89 ),
+				),
+			),
+			'3-4'         => array(
+				'label'  => __( 'Sevens', 'gaffr-rugby' ),
+				'places' => array(
+					array( 28, 14 ),
+					array( 50, 14 ),
+					array( 72, 14 ),
+					array( 40, 36 ),
+					array( 60, 57 ),
+					array( 30, 65 ),
+					array( 72, 84 ),
+				),
+			),
+		),
+		'field'      => array(
+			'label'  => __( 'Rugby markings', 'gaffr-rugby' ),
+			'shapes' => '<path d="M0 22h300M0 95h300M0 190h300M0 285h300M0 358h300M138 8v14M162 8v14M138 16h24M138 358v14M162 358v14M138 366h24"/>',
+		),
+	);
+	return $sports;
+}
+add_filter( 'gaffr_sports', 'gaffr_rugby_sport' );
