@@ -151,7 +151,7 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 				array( '40', 'half-time' ),
 			)
 		);
-		$this->assertSame( array( '17-8', 'Half-time', 'live' ), array_slice( $this->read_score(), 0, 3 ) );
+		$this->assertSame( array( '17-8', 'Halftime', 'live' ), array_slice( $this->read_score(), 0, 3 ) );
 
 		$this->play(
 			array(
@@ -168,7 +168,7 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				'22-15',
-				'Full-time',
+				'Full time',
 				'ended',
 				'Quillan 6′ (pen), 18′ (con) | Tolliver 17′ (try), 71′ (try) | Penalty try 34′',
 				'Yoxall 25′ (try) | Garrick 40+2′ (drop) | Vell 76′ (pen try)',
@@ -189,7 +189,7 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 	public function test_sevens() {
 		$this->write_post( 'rugby' );
 		$this->play( array( array( '3', 'rugby-try', 'home', 'Tolliver' ), array( '7+1', 'rugby-try', 'away', 'Yoxall' ), array( '7', 'half-time' ) ) );
-		$this->assertSame( 'Half-time', $this->read_score()[1] );
+		$this->assertSame( 'Halftime', $this->read_score()[1] );
 		$this->play( array( array( '8', 'kick-off' ), array( '9', 'rugby-try', 'home', 'Orrick' ) ) );
 		$this->assertSame( array( '10-5', '9′', 'live' ), array_slice( $this->read_score(), 0, 3 ) );
 	}
@@ -211,7 +211,7 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 		$table = $this->read( 'standings' );
 
 		$this->turn_off();
-		$this->assertSame( array( '7-0', 'Full-time', 'ended', 'Tolliver 17′ | Quillan 18′', '' ), $this->read_score() );
+		$this->assertSame( array( '7-0', 'Full time', 'ended', 'Tolliver 17′ | Quillan 18′', '' ), $this->read_score() );
 		$this->send( 'PUT', '/entries/' . $entry['id'], array( 'content' => 'In at the corner.' ) );
 		$this->assertStringContainsString( 'Tolliver', $this->read( 'lineup' ) );
 		$this->assertStringContainsString( 'Replacements', $this->read( 'lineup' ) );

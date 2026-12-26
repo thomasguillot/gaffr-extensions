@@ -130,7 +130,7 @@ await select( page, 'gaffr/liveblog' );
 const offered = await openMenu();
 check(
 	'A new rugby live blog offers rugby, and shared kinds, but not soccer',
-	[ 'Try', 'TMO review', 'Yellow card', 'Half-time' ].every( ( name ) =>
+	[ 'Try', 'TMO review', 'Yellow card', 'Halftime' ].every( ( name ) =>
 		offered.includes( name )
 	) && ! offered.some( ( name ) => [ 'Goal', 'VAR review' ].includes( name ) ),
 	offered

@@ -23,7 +23,7 @@ Read them in this order. Each one works without the next.
 
 Blocks of Gaffr have an attribute `sport`, which is `soccer` unless something sets it. The variations and patterns set it to `rugby`:
 
-- A live blog or timeline with `"sport": "rugby"` offers the kinds that have `'sport' => 'rugby'`, next to those that every sport shares, such as cards, substitutions and half-time.
+- A live blog or timeline with `"sport": "rugby"` offers the kinds that have `'sport' => 'rugby'`, next to those that every sport shares, such as cards, substitutions and halftime.
 - A lineup or table with it uses the field, places and columns from `gaffr_sports`.
 - A block without it is for soccer, and never sees any of this. A test compares a soccer post with and without the plugin.
 
@@ -81,7 +81,7 @@ These slugs are saved in posts, so you cannot change them later. The sport has i
 
 ### 3. Put in your kinds
 
-Draw your icons in `includes/icons.php` first, then change the kinds in `includes/kinds.php`, which use them by name. These kinds of Gaffr are there in every sport, so leave them out: Update, Yellow card, Red card, Substitution, Kick-off, Half-time and Full-time. An editor can rename them in each live blog.
+Draw your icons in `includes/icons.php` first, then change the kinds in `includes/kinds.php`, which use them by name. These kinds of Gaffr are there in every sport, so leave them out: Update, Yellow card, Red card, Substitution, Kickoff, Halftime and Full time. An editor can rename them in each live blog.
 
 Goal and VAR review are only for soccer. A sport with goals adds its own:
 

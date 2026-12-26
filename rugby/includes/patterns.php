@@ -82,7 +82,7 @@ function gaffr_rugby_patterns() {
 				array(
 					'source' => 'manual',
 					'state'  => 'ended',
-					'status' => __( 'Full-time', 'gaffr-rugby' ),
+					'status' => __( 'Full time', 'gaffr-rugby' ),
 				)
 			)
 				. get_comment_delimited_block_content( 'paragraph', array( 'placeholder' => __( 'Where was the match won, and who won it?', 'gaffr-rugby' ) ), '<p></p>' ) . "\n\n"

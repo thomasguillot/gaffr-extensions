@@ -44,7 +44,7 @@ WordPress does not offer updates for this plugin. To update it, upload the zip o
 
 = How do I enter a minute after 40 or 80? =
 
-Type 40+2 or 80+1. Then the scoreboard knows that it is before half-time or full-time. In sevens, type 7+1 or 14+1.
+Type 40+2 or 80+1. Then the scoreboard knows that it is before halftime or full time. In sevens, type 7+1 or 14+1.
 
 = How do I enter a yellow card that becomes a red card? =
 
