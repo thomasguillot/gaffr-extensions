@@ -33,7 +33,7 @@ Scoring needs no code. A kind has `points`, and Gaffr adds them up.
 
 An extension must not break old posts when it goes. Gaffr helps, and this plugin does its part:
 
-- Gaffr saves the points with each entry, so the score and scorers stay.
+- Gaffr saves the points with each entry, so the score stays, and so do the names and minutes of the scorers. Without the plugin the notes such as "(con)" are gone, and a penalty try is only a minute.
 - The numbers of a formation, `3-2-3-2-4-1`, add up to fifteen. Without the plugin, Gaffr puts the players in rows of that size.
 - Words that Gaffr does not have, such as "Replacements" and "Points difference", are saved in the block by the variation.
 
@@ -53,7 +53,8 @@ What an extension can and cannot do yet is in [Add another sport](https://github
 
 - **Points and cards** follow the [Laws of the Game](https://passport.world.rugby/laws-of-the-game/) of World Rugby: Law 8.1 for the points, Law 9 for the cards, and the variations for sevens.
 - **One icon for all kicks at goal.** The label next to it says which one it was.
-- **Only tries and the 20-minute red card are shown in a lineup**, besides the cards and substitutions of Gaffr. A kicker would have a row of posts.
+- **A lineup shows yellow and red cards and substitutions**, which are Gaffr's own. Gaffr has no marks in a lineup for the kinds of an extension, so tries and the 20-minute red card are in the live blog, the timeline and, for tries, the scoreboard.
+- **The slug of the sport is `rugby`**, without the name of this plugin. Another rugby plugin can then take over the posts. Icons, kinds and the column for bonus points start with `rugby-`.
 - **No bonus points by themselves.** Every competition has its own rules.
 - **No rugby league.** Its scores are worth other points, so it needs kinds of its own.
 

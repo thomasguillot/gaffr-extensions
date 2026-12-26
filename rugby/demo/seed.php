@@ -196,7 +196,7 @@ function gaffr_rugby_demo_match() {
 }
 
 /**
- * Seed the table, and a sevens team with a try entered by hand.
+ * Seed the table and a sevens team.
  */
 function gaffr_rugby_demo_table() {
 	$rows = array();
@@ -222,8 +222,6 @@ function gaffr_rugby_demo_table() {
 		)
 	);
 
-	$players              = gaffr_rugby_demo_players( 'Rushby, Tamsin Oake, Vell, Corrow, Imber, Dunnet, Sarne', 1, 'Corrow' );
-	$players[6]['others'] = array( 'rugby-try' => 2 );
 	gaffr_rugby_demo_post(
 		'saltmarrow-sevens',
 		'Saltmarrow name their seven',
@@ -232,7 +230,7 @@ function gaffr_rugby_demo_table() {
 			array(
 				'teamName'  => 'Saltmarrow Sevens',
 				'formation' => '3-4',
-				'players'   => $players,
+				'players'   => gaffr_rugby_demo_players( 'Rushby, Tamsin Oake, Vell, Corrow, Imber, Dunnet, Sarne', 1, 'Corrow' ),
 				'bench'     => gaffr_rugby_demo_players( 'Ferris, Holt, Quayle, Penn, Ashdown', 8 ),
 			) + gaffr_rugby_attributes( 'gaffr/lineup' )
 		)

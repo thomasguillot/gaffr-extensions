@@ -177,8 +177,7 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( '17′ Brackenholt: Try Tolliver', $this->read( 'timeline' ) );
 
 		$lineup = $this->read( 'lineup' );
-		$this->assertStringContainsString( 'Tolliver Try: 2 ×2', $lineup );
-		$this->assertStringContainsString( 'Orrick yellow card, 20-minute red card', $lineup );
+		$this->assertStringContainsString( 'Orrick yellow card', $lineup );
 		$this->assertStringContainsString( 'Quillan went off 55′', $lineup );
 		$this->assertStringContainsString( 'P W D L F:A PD BP Pts', preg_replace( '/ (Played|Won|Drawn|Lost|Points for and against|Points difference|Bonus points)/', '', $this->read( 'standings' ) ) );
 	}
@@ -195,8 +194,8 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A result, and all names and texts, stay without the plugin, also in an entry that
-	 * is edited meanwhile, and the rest comes back with it.
+	 * The score, names and minutes stay without the plugin, also in an entry that is
+	 * edited meanwhile, and the notes and labels come back with it.
 	 */
 	public function test_off_and_on_again() {
 		$this->write_post( 'rugby' );

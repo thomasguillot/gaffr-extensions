@@ -16,7 +16,7 @@ Gaffr has blocks for match days: a live blog, a scoreboard, a timeline, stats, l
 
 * **Live blog.** Choose Try, Conversion, Penalty, Drop goal or Penalty try, with the team and the player. There is also Missed kick, 20-minute red card and TMO review.
 * **Scoreboard.** It adds up the points and lists who scored, when and how: "Quillan 6′ (pen), 18′ (con)".
-* **Lineup.** Fifteens or sevens on a rugby field, with the replacements. Tries, cards and replacements come from the live blog, or enter them by hand.
+* **Lineup.** Fifteens or sevens on a rugby field, with the replacements. Yellow and red cards and replacements come from the live blog, or enter them by hand.
 * **Standings.** A column for bonus points.
 * **Match stats.** Start with territory, carries, lineouts and more, and change them as you like.
 
@@ -46,7 +46,7 @@ Type 40+2 or 80+1. Then the scoreboard knows that it is before half-time or full
 
 = How do I enter a yellow card that becomes a red card? =
 
-Publish a Yellow card, then a 20-minute red card or a Red card for the same player when the decision is made. The lineup shows both.
+Publish a Yellow card, then a 20-minute red card or a Red card for the same player when the decision is made. A lineup shows yellow and red cards. The 20-minute red card is in the live blog and the timeline.
 
 = How do I switch a lineup to sevens? =
 
@@ -66,7 +66,7 @@ No. League has other points for the same scores, and thirteen players.
 
 = What happens when I turn it off? =
 
-Scores, scorers, names and texts stay. The rugby labels and icons, the markings of the field and the bonus points no longer show. They are back when you turn the plugin on again.
+Scores, names, minutes and texts stay. The rugby labels and icons no longer show, and neither do the notes that say how points were scored, the markings of the field and the bonus points. They are back when you turn the plugin on again.
 
 == Changelog ==
 

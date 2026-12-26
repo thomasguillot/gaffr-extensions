@@ -164,15 +164,13 @@ await page.evaluate( () => {
 } );
 await canvas.locator( '.gaffr-lineup__name' ).first().click();
 await page
-	.getByRole( 'button', { name: 'Scores, cards, and substitutions' } )
+	.getByRole( 'button', { name: 'Cards and substitutions' } )
 	.click();
-await page.getByRole( 'spinbutton', { name: 'Try' } ).fill( '2' );
+await page.getByRole( 'combobox', { name: 'Card' } ).selectOption( 'yellow' );
 check(
-	'A try can be entered by hand, and a goal cannot',
-	( await canvas
-		.locator( '.gaffr-lineup__mark--rugby-try' )
-		.first()
-		.innerText() ) === '×2' &&
+	'A card can be entered by hand, and a goal cannot',
+	( await canvas.locator( '.gaffr-lineup__mark--yellow-card' ).count() ) ===
+		1 &&
 		! ( await page.getByRole( 'spinbutton', { name: 'Goals' } ).count() )
 );
 

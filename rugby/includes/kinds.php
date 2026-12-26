@@ -26,7 +26,6 @@ function gaffr_rugby_kinds( $kinds ) {
 			'short'  => _x( 'try', 'way to score, after the minute', 'gaffr-rugby' ),
 			'icon'   => 'rugby-ball',
 			'points' => 5,
-			'lineup' => true,
 		),
 		'rugby-conversion'  => array(
 			'label'  => __( 'Conversion', 'gaffr-rugby' ),
@@ -57,10 +56,9 @@ function gaffr_rugby_kinds( $kinds ) {
 			'team'  => true,
 		),
 		'rugby-red-card-20' => array(
-			'label'  => __( '20-minute red card', 'gaffr-rugby' ),
-			'icon'   => 'rugby-red-card-20',
-			'team'   => true,
-			'lineup' => true,
+			'label' => __( '20-minute red card', 'gaffr-rugby' ),
+			'icon'  => 'rugby-red-card-20',
+			'team'  => true,
 		),
 		'rugby-review'      => array(
 			'label' => __( 'TMO review', 'gaffr-rugby' ),

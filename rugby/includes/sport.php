@@ -21,14 +21,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 function gaffr_rugby_sport( $sports ) {
 	$sports['rugby'] = array(
 		'columns'    => array(
-			'played'      => array( _x( 'P', 'played', 'gaffr-rugby' ), __( 'Played', 'gaffr-rugby' ) ),
-			'won'         => array( _x( 'W', 'won', 'gaffr-rugby' ), __( 'Won', 'gaffr-rugby' ) ),
-			'drawn'       => array( _x( 'D', 'drawn', 'gaffr-rugby' ), __( 'Drawn', 'gaffr-rugby' ) ),
-			'lost'        => array( _x( 'L', 'lost', 'gaffr-rugby' ), __( 'Lost', 'gaffr-rugby' ) ),
-			'goals'       => array( _x( 'F:A', 'points for and against', 'gaffr-rugby' ), __( 'Points for and against', 'gaffr-rugby' ) ),
-			'difference'  => array( _x( 'PD', 'points difference', 'gaffr-rugby' ), __( 'Points difference', 'gaffr-rugby' ) ),
-			'rugby-bonus' => array( _x( 'BP', 'bonus points', 'gaffr-rugby' ), __( 'Bonus points', 'gaffr-rugby' ) ),
-			'points'      => array( _x( 'Pts', 'points', 'gaffr-rugby' ), __( 'Points', 'gaffr-rugby' ) ),
+			'played'      => array(
+				'short' => _x( 'P', 'played', 'gaffr-rugby' ),
+				'label' => __( 'Played', 'gaffr-rugby' ),
+			),
+			'won'         => array(
+				'short' => _x( 'W', 'won', 'gaffr-rugby' ),
+				'label' => __( 'Won', 'gaffr-rugby' ),
+			),
+			'drawn'       => array(
+				'short' => _x( 'D', 'drawn', 'gaffr-rugby' ),
+				'label' => __( 'Drawn', 'gaffr-rugby' ),
+			),
+			'lost'        => array(
+				'short' => _x( 'L', 'lost', 'gaffr-rugby' ),
+				'label' => __( 'Lost', 'gaffr-rugby' ),
+			),
+			'goals'       => array(
+				'short' => _x( 'F:A', 'points for and against', 'gaffr-rugby' ),
+				'label' => __( 'Points for and against', 'gaffr-rugby' ),
+			),
+			'difference'  => array(
+				'short' => _x( 'PD', 'points difference', 'gaffr-rugby' ),
+				'label' => __( 'Points difference', 'gaffr-rugby' ),
+			),
+			'rugby-bonus' => array(
+				'short' => _x( 'BP', 'bonus points', 'gaffr-rugby' ),
+				'label' => __( 'Bonus points', 'gaffr-rugby' ),
+			),
+			'points'      => array(
+				'short' => _x( 'Pts', 'points', 'gaffr-rugby' ),
+				'label' => __( 'Points', 'gaffr-rugby' ),
+			),
 		),
 		'formations' => array(
 			'3-2-3-2-4-1' => array(
