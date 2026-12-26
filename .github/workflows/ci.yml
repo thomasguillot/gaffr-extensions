@@ -7,6 +7,12 @@ on:
       - main
   # A release runs these checks before it publishes anything.
   workflow_call:
+  # Tests with a Gaffr that is not released yet.
+  workflow_dispatch:
+    inputs:
+      gaffr:
+        description: Branch, tag or commit of Gaffr. Leave empty for the latest release.
+        type: string
 
 concurrency:
   # The prefix keeps a called run out of the caller's group, which would cancel it.
@@ -91,10 +97,31 @@ jobs:
       - run: composer install --no-interaction --no-progress
 
       - name: Get the latest release of Gaffr
+        if: ${{ ! inputs.gaffr }}
         run: |
           set -euo pipefail
           curl -fsSL -o /tmp/gaffr.zip https://github.com/thomasguillot/gaffr/releases/latest/download/gaffr.zip
           unzip -q /tmp/gaffr.zip -d /tmp
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.gaffr }}
+        with:
+          repository: thomasguillot/gaffr
+          ref: ${{ inputs.gaffr }}
+          path: gaffr
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ inputs.gaffr }}
+        with:
+          node-version-file: gaffr/.nvmrc
+
+      - name: Build that Gaffr
+        if: ${{ inputs.gaffr }}
+        run: |
+          set -euo pipefail
+          npm --prefix gaffr ci
+          npm --prefix gaffr run build
+          mv gaffr /tmp/gaffr
 
       - name: Install WordPress and its test library
         run: |

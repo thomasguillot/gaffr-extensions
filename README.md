@@ -58,6 +58,12 @@ All extensions have the same version and are released together. That is simpler 
 
 Nothing is sent to WordPress.org.
 
+### Gaffr first
+
+The checks run with the latest stable release of Gaffr, and a release publishes nothing when they fail. So when an extension needs something new from Gaffr, release Gaffr first. That includes the first release: Gaffr 1.0, then this repository.
+
+To test with a Gaffr that is not released yet, open Actions, CI, Run workflow, and enter its branch, tag or commit. Or on your own computer, set `GAFFR_DIR` to a built copy of that branch.
+
 ## License
 
 GPL-2.0-or-later. See [LICENSE](LICENSE).
