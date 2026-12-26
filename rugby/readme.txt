@@ -33,10 +33,12 @@ The plugin is also an example of how to add a sport to Gaffr. It is a few small 
 == Installation ==
 
 1. Install and activate Gaffr.
-2. Install and activate Gaffr Rugby.
+2. Download gaffr-rugby.zip from the [latest release](https://github.com/thomasguillot/gaffr-extensions/releases/latest). In Plugins, choose Add Plugin, then Upload Plugin, and activate it.
 3. In a new post, open the block inserter, choose Patterns, then Rugby, and add Rugby Live Match or Rugby Match Report.
 
 Or search the block inserter for "rugby" and add one block at a time.
+
+WordPress does not offer updates for this plugin. To update it, upload the zip of the new version in the same way and choose to replace the current one.
 
 == Frequently Asked Questions ==
 
@@ -47,6 +49,8 @@ Type 40+2 or 80+1. Then the scoreboard knows that it is before half-time or full
 = How do I enter a yellow card that becomes a red card? =
 
 Publish a Yellow card, then a 20-minute red card or a Red card for the same player when the decision is made. A lineup shows yellow and red cards. The 20-minute red card is in the live blog and the timeline.
+
+The 20-minute red card is only for elite rugby with fifteen players. In other matches and in sevens, use Red card.
 
 = How do I switch a lineup to sevens? =
 
@@ -66,7 +70,7 @@ No. League has other points for the same scores, and thirteen players.
 
 = What happens when I turn it off? =
 
-Scores, names, minutes and texts stay. The rugby labels and icons no longer show, and neither do the notes that say how points were scored, the markings of the field and the bonus points. They are back when you turn the plugin on again.
+Scores, names, minutes and texts stay. The rugby labels and icons no longer show, and neither do the notes that say how points were scored, the markings of the field and the bonus points. The fifteen then stand in rows with the front row at the bottom. All of it is back when you turn the plugin on again.
 
 == Changelog ==
 
