@@ -39,11 +39,77 @@ An extension must not break old posts when it goes. Gaffr helps, and this plugin
 
 ## Make your own
 
-1. Copy this folder and rename it. Give the plugin a name, a text domain and a prefix of its own.
-2. Replace `rugby` in the slugs of the icons, the kinds and the sport. The slug of a kind is saved with every entry, so choose it well: you cannot change it later. Start it with the name of your sport.
-3. Put in the kinds of your sport, with their points. Try it now: a live blog and a scoreboard are enough.
-4. Change the columns, formations and field, or remove what you do not need. All three are optional.
-5. Change the variations and patterns, then the tests.
+The steps make an extension for hockey. Use the name of your sport instead, in one word without hyphens, because it is also part of the names of functions.
+
+### 1. Copy the folder
+
+In a clone of this repository, copy `rugby` to `hockey`:
+
+```bash
+cp -R rugby hockey
+```
+
+For a repository of your own, copy the files that the tests, coding standards and zip need as well. Keep the plugin in a folder of its own next to them:
+
+```bash
+mkdir ../my-extensions
+cp -R bin composer.* package*.json phpcs.xml.dist .gitignore .nvmrc ../my-extensions/
+cp -R rugby ../my-extensions/hockey
+cd ../my-extensions
+```
+
+To run the plugin you need none of these, only the folder itself.
+
+### 2. Rename everything
+
+```bash
+mv hockey/gaffr-rugby.php hockey/gaffr-hockey.php
+rm hockey/languages/gaffr-rugby.pot
+grep -rl -i rugby hockey | xargs perl -pi -e 's/rugby/hockey/g; s/Rugby/Hockey/g'
+```
+
+That changes:
+
+- `gaffr-rugby`: the main file, the text domain, the names of the variation and the patterns, and the names in `phpcs.xml.dist` and `phpunit.xml.dist`
+- `gaffr_rugby` and `Gaffr_Rugby`: the start of all functions, variables and test classes, also in `phpcs.xml.dist` and in the pattern of `tests/plugin-test.php` that lets your own functions through
+- `rugby-`: the start of the slugs of icons, kinds and the column for bonus points
+- `rugby`: the slug of the sport, in `includes/sport.php`, `includes/kinds.php` and `gaffr_rugby_attributes()` in `includes/variations.php`, which puts it on the blocks
+
+Then write your own header in the main file: author, description and links. If you copied the files for tests and coding standards, run `composer install`, and `composer lint:fix` to align the code after the change of names.
+
+These slugs are saved in posts, so you cannot change them later. The sport has its plain name, without that of your plugin.
+
+### 3. Put in your kinds
+
+Draw your icons in `includes/icons.php` first, then change the kinds in `includes/kinds.php`, which use them by name. These kinds of Gaffr are there in every sport, so leave them out: Update, Yellow card, Red card, Substitution, Kick-off, Half-time and Full-time. An editor can rename them in each live blog.
+
+Goal and VAR review are only for soccer. A sport with goals adds its own:
+
+```php
+'hockey-goal' => array(
+	'label'  => __( 'Goal', 'gaffr-hockey' ),
+	'icon'   => 'hockey-ball',
+	'points' => 1,
+),
+```
+
+Try it now. Put your folder in `wp-content/plugins` as `gaffr-hockey`, or link it as the [README of this repository](../README.md#try-one-from-this-repository) says. Activate Gaffr and your plugin, and add a Scoreboard and a Hockey Live Blog to a post. The other blocks still have the columns and field of rugby.
+
+### 4. Change the sport
+
+In `includes/sport.php`, change the columns, formations and field, or remove what you do not need. All three are optional.
+
+The numbers of a formation have to add up to the players in it. Without your plugin, Gaffr puts the first number at the bottom of the field. Place the first players at the bottom too, and the team does not turn around. Rugby has them at the top, because its shirts are numbered from the front.
+
+### 5. Change the rest
+
+- `includes/variations.php`: `formation` has to be one of yours from `includes/sport.php`. Then the words, such as "Replacements" and "Points for and against", the stats, and the blocks that you offer
+- `includes/patterns.php`
+- `tests/match-test.php` and `tests/browser.mjs`: they play rugby matches, so they fail once your kinds are in
+- `tests/plugin-test.php`: keep it, and change it only if you offer other blocks or patterns
+- `demo/`, `README.md` and `readme.txt`
+
+## What is public
 
 Only use what is in the [reference of Gaffr](https://github.com/thomasguillot/gaffr/blob/main/docs/reference.md). Functions that start with `gaffr_` are private and can change in any version. `tests/plugin-test.php` fails when the plugin uses one, so keep that test.
 

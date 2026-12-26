@@ -10,7 +10,7 @@ To install one, download its zip from the [latest release](https://github.com/th
 
 ## Start your own
 
-Copy [rugby/](rugby/) and change it step by step: its [README](rugby/README.md#make-your-own) says how. The folder is a complete plugin. It shares no code with other extensions, so there is nothing else to understand. Your extension can live anywhere, also outside this repository.
+Copy [rugby/](rugby/) and change it step by step: its [README](rugby/README.md#make-your-own) says how. The folder is a complete plugin. It shares no code with other extensions, so there is nothing else to understand. Your extension can live anywhere, also outside this repository. Its tests and coding standards then need a few files from here, which that README lists.
 
 ## Propose one
 
