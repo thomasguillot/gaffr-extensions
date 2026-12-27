@@ -219,7 +219,7 @@ function gaffr_rugby_demo_match( $league ) {
 				'teamName' => 'Brackenholt',
 				'side'     => 'home',
 				'players'  => gaffr_rugby_demo_players( 'Fennimer, Wendle, Thackle, Marrable, Orrick, Sallow, Lathe, Umberley, Pellam, Quillan, Tolliver, Vane, Drayle, Winnock, Addicot', 1, 'Umberley' ),
-				'bench'    => gaffr_rugby_demo_players( 'Hobley, Skeld, Nettleby, Aldous, Morrowby, Pewsey, Crake, Binns', 16 ),
+				'bench'    => gaffr_rugby_demo_players( 'Hobley, Skeld, Nettleby, Aldmoss, Morrowby, Pewsey, Crathmoss, Binvold', 16 ),
 				'coach'    => 'Ada Strand',
 			) + $lineup
 		)
@@ -228,7 +228,7 @@ function gaffr_rugby_demo_match( $league ) {
 			array(
 				'teamName' => 'Saltmarrow',
 				'side'     => 'away',
-				'players'  => gaffr_rugby_demo_players( 'Gadsby, Ostrel, Hexter, Brindle, Cawdry, Lumsden, Tarrick, Yoxall, Fenn, Garrick, Ivatt, Rusk, Selwick, Dunmore, Prewett', 1, 'Fenn' ),
+				'players'  => gaffr_rugby_demo_players( 'Gadmoss, Ostrel, Hexter, Brindmoor, Cawdry, Lumbrick, Tarrick, Yoxall, Fenwold, Garrick, Ivatt, Rusvane, Selwick, Dunmore, Prewett', 1, 'Fenwold' ),
 				'bench'    => gaffr_rugby_demo_players( 'Mabbot, Tilling, Oake, Corrin, Hessle, Wyke, Larch, Penrose', 16 ),
 				'coach'    => 'Piers Holloway',
 			) + $lineup
@@ -305,7 +305,7 @@ function gaffr_rugby_demo_table( $league ) {
 				'teamName'  => 'Saltmarrow Sevens',
 				'formation' => '3-4',
 				'players'   => gaffr_rugby_demo_players( 'Rushby, Tamsin Oake, Vell, Corrow, Imber, Dunnet, Sarne', 1, 'Corrow' ),
-				'bench'     => gaffr_rugby_demo_players( 'Ferris, Holt, Quayle, Penn, Ashdown', 8 ),
+				'bench'     => gaffr_rugby_demo_players( 'Ferndusk, Holt, Quaymore, Pennorth, Ashdown', 8 ),
 			) + gaffr_rugby_attributes( 'gaffr/lineup' )
 		)
 	);
