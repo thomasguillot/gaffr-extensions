@@ -89,4 +89,10 @@ The headings of a table are saved in the post, so they stay in the language they
 wp eval-file wp-content/plugins/gaffr-racing/demo/seed.php
 ```
 
+Or open it in Playground, with a built copy of Gaffr. In this folder, run:
+
+```bash
+npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mount=/path/to/gaffr:/wordpress/wp-content/plugins/gaffr --mount=.:/wordpress/wp-content/plugins/gaffr-racing
+```
+
 The series, circuits, teams and drivers are invented. `demo/`, `tests/` and this file are not in the plugin zip.

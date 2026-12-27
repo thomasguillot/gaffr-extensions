@@ -1,0 +1,37 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Gaffr Racing demo",
+		"description": "A made-up race, rally and championship.",
+		"author": "thomasguillot"
+	},
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "7.2"
+	},
+	"landingPage": "/racing-circuit/",
+	"steps": [
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"permalink_structure": "/%postname%/"
+			}
+		},
+		{
+			"step": "activatePlugin",
+			"pluginPath": "gaffr/gaffr.php"
+		},
+		{
+			"step": "activatePlugin",
+			"pluginPath": "gaffr-racing/gaffr-racing.php"
+		},
+		{
+			"step": "wp-cli",
+			"command": "wp eval-file /wordpress/wp-content/plugins/gaffr-racing/demo/seed.php"
+		},
+		{
+			"step": "login",
+			"username": "admin"
+		}
+	]
+}
