@@ -5,7 +5,7 @@
  * them. See site.mjs for the settings.
  */
 
-import { SHOTS, SITE, axe, browser, check, end, openEditor, runPHP } from './site.mjs';
+import { SHOTS, SITE, axe, browser, check, end, openEditor, problems, runPHP } from './site.mjs';
 
 const RESULTS = 'gaffr-racing/results';
 const LIVEBLOG = 'racing-live-test-1';
@@ -737,8 +737,8 @@ const quiet = makePost( 'Live test: quiet laps', [
 	const counter = canvas.getByRole( 'group', { name: 'Lap', exact: true } );
 	const field = counter.getByRole( 'textbox' );
 	const lap = form.getByRole( 'textbox', { name: 'Lap or time' } );
-	const plus = counter.getByRole( 'button', { name: /^Next/ } );
-	const minus = counter.getByRole( 'button', { name: /^Back/ } );
+	const plus = counter.getByRole( 'button', { name: 'Lap: one more' } );
+	const minus = counter.getByRole( 'button', { name: 'Lap: one less' } );
 	const readLine = async () => {
 		await reader.poll();
 		return reader.locator( '.gaffr-racing-results__progress' ).textContent();
@@ -813,6 +813,126 @@ const quiet = makePost( 'Live test: quiet laps', [
 		'An old lap goes by itself, without a request',
 		before === 'Lap 43 of 52' && isLate && reader.requests === requests,
 		before + ' ' + ( reader.requests - requests )
+	);
+
+	// Whatever the text beside the buttons says, nothing moves under the pointer.
+	const measure = () =>
+		canvas.locator( 'body' ).evaluate( ( body ) =>
+			[
+				'.gaffr-counter button:first-of-type',
+				'.gaffr-counter input',
+				'.gaffr-counter button:last-of-type',
+				'.gaffr-entry-form',
+				'.gaffr-racing-results__table',
+			].map( ( selector ) => {
+				const { left, top, width } = body
+					.querySelector( selector )
+					.getBoundingClientRect();
+				const from = body
+					.querySelector( '.gaffr-liveblog__header' )
+					.getBoundingClientRect();
+				return [ left - from.left, top - from.top, width ].join();
+			} )
+		);
+	const count = async ( number ) => {
+		await field.fill( String( number ) );
+		await field.press( 'Enter' );
+		await isPublished();
+	};
+	const address = '**/gaffr/v1/liveblogs/*/' + LIVEBLOG + '?*';
+	const goThroughStates = async () => {
+		const seen = {};
+		const look = async ( state ) => {
+			await counter.getByText( state, { exact: true } ).waitFor();
+			seen[ state ] = await measure();
+		};
+		await count( 9 );
+		await look( 'Published' );
+		await plus.click();
+		await look( 'Not published yet' );
+		await isPublished();
+		seen[ '10' ] = await measure();
+		await count( 99 );
+		await plus.click();
+		await isPublished();
+		seen[ '100, above the total' ] = await measure();
+		let isFailing = false;
+		await page.route( address, async ( route ) => {
+			if ( ! route.request().postData()?.includes( '"count":{' ) ) {
+				return route.fallback();
+			}
+			if ( isFailing ) {
+				return route.abort();
+			}
+			await new Promise( ( resolve ) => setTimeout( resolve, 1200 ) );
+			return route.fallback();
+		} );
+		await plus.click();
+		await look( 'Publishing…' );
+		await isPublished();
+		isFailing = true;
+		await plus.click();
+		await look( 'Could not be published' );
+		await page.unroute( address );
+		// The request that was stopped on purpose.
+		problems.splice(
+			0,
+			problems.length,
+			...problems.filter( ( problem ) => ! problem.includes( 'ERR_FAILED' ) )
+		);
+		await field.press( 'Enter' );
+		await isPublished();
+		const places = Object.values( seen ).map( ( place ) => place.join( ' ' ) );
+		return places.every( ( place ) => place === places[ 0 ] )
+			? ''
+			: JSON.stringify( seen, null, 1 );
+	};
+	const setDirection = ( dir ) =>
+		canvas.locator( 'body' ).evaluate( ( body, direction ) => {
+			body.ownerDocument.documentElement.dir = direction;
+		}, dir );
+	const moved = [];
+	for ( const [ width, dir ] of [
+		[ 1280, 'ltr' ],
+		[ 390, 'ltr' ],
+		[ 320, 'rtl' ],
+	] ) {
+		await page.setViewportSize( { width, height: 1000 } );
+		await setDirection( dir );
+		await page.waitForTimeout( 400 );
+		moved.push( await goThroughStates() );
+		if ( SHOTS ) {
+			await counter.scrollIntoViewIfNeeded();
+			await page.screenshot( { path: SHOTS + '/live-editor-counter-' + width + '.png' } );
+		}
+	}
+	check( 'The buttons and the number never move', ! moved.join( '' ), moved.join( '' ) );
+	await page.setViewportSize( { width: 1280, height: 1000 } );
+	await setDirection( 'ltr' );
+	const wide = await counter.evaluate( ( element ) => {
+		const states = element.querySelector( '.gaffr-counter__states' );
+		const before = states.getBoundingClientRect().width;
+		const longest = states.children[ 2 ];
+		const { textContent } = longest;
+		longest.textContent = 'Konnte leider noch nicht veröffentlicht werden';
+		const after = states.getBoundingClientRect().width;
+		longest.textContent = textContent;
+		return after > before;
+	} );
+	check( 'A hidden text holds the room, however long it is', wide );
+	await count( 43 );
+
+	const cell = table.locator( '[data-cell="1.gap"]' );
+	await page.waitForTimeout( 300 );
+	const still = await cell.boundingBox();
+	await cell.fill( '+1' );
+	await table.getByText( 'Readers do not see your changes yet. You do not' ).waitFor();
+	const typedAt = await cell.boundingBox();
+	await table.getByRole( 'button', { name: 'Discard Changes' } ).click();
+	check(
+		'The table stays where it is when somebody types in it',
+		still.y === typedAt.y && still.x === typedAt.x,
+		JSON.stringify( [ still, typedAt ] )
 	);
 
 	const points = reader.locator( '.gaffr-racing-results__points' );

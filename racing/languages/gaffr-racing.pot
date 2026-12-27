@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T12:48:52+00:00\n"
+"POT-Creation-Date: 2026-12-27T13:35:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: gaffr-racing\n"
@@ -492,7 +492,7 @@ msgid "Ended"
 msgstr ""
 
 #: includes/progress.php:129
-#: assets/editor.js:1132
+#: assets/editor.js:1163
 msgid "Finished"
 msgstr ""
 
@@ -535,7 +535,7 @@ msgid "fastest lap"
 msgstr ""
 
 #: includes/results.php:452
-#: assets/editor.js:1294
+#: assets/editor.js:1333
 msgid "Results"
 msgstr ""
 
@@ -725,230 +725,232 @@ msgstr ""
 msgid "These results follow the live blog. Fill in the grid or the running order. Once the live blog has started, its entries change them."
 msgstr ""
 
-#: assets/editor.js:544
-msgid "Save the post, and these results follow the live blog."
+#: assets/editor.js:541
+msgid "These results follow the live blog. You can also change them here, or paste a new running order."
 msgstr ""
 
-#: assets/editor.js:552
-msgid "Someone else has updated the results since you started. Entries count either way."
-msgstr ""
-
-#: assets/editor.js:557
+#: assets/editor.js:545
 msgid "Readers do not see your changes yet."
 msgstr ""
 
-#: assets/editor.js:559
-msgid "Update the results, and then save the post to keep them in it."
+#: assets/editor.js:549
+#: assets/editor.js:590
+#: assets/editor.js:617
+msgid "Update Results"
+msgstr ""
+
+#: assets/editor.js:550
+#: assets/editor.js:605
+msgid "Discard Changes"
+msgstr ""
+
+#: assets/editor.js:555
+msgid "Save the post, and these results follow the live blog."
 msgstr ""
 
 #: assets/editor.js:563
-msgid "You do not have to save the post."
-msgstr ""
-
-#: assets/editor.js:567
-msgid "Entries that came in since you started change your table when you update it."
+msgid "Someone else has updated the results since you started. Entries count either way."
 msgstr ""
 
 #. translators: %s: names of drivers.
-#: assets/editor.js:574
+#: assets/editor.js:570
 #, js-format
 msgid "Not in what you pasted, and still in the table: %s."
 msgstr ""
 
 #. translators: %s: names of drivers.
-#: assets/editor.js:583
+#: assets/editor.js:579
 #, js-format
 msgid "Still out, as before you pasted: %s."
 msgstr ""
 
-#: assets/editor.js:590
+#: assets/editor.js:586
 msgid "Keep Mine"
 msgstr ""
 
-#: assets/editor.js:591
+#: assets/editor.js:587
 msgid "Use Theirs"
 msgstr ""
 
-#: assets/editor.js:594
-#: assets/editor.js:621
-msgid "Update Results"
-msgstr ""
-
-#: assets/editor.js:597
+#: assets/editor.js:593
 msgid "Mark as Retired"
 msgstr ""
 
-#: assets/editor.js:603
+#: assets/editor.js:599
 msgid "Remove from Table"
 msgstr ""
 
-#: assets/editor.js:608
+#: assets/editor.js:604
 msgid "Back in the Race"
 msgstr ""
 
 #: assets/editor.js:609
-msgid "Discard Changes"
-msgstr ""
-
-#: assets/editor.js:613
-#: assets/editor.js:729
+#: assets/editor.js:760
 msgid "This changes the final results. Update them?"
 msgstr ""
 
-#: assets/editor.js:615
+#: assets/editor.js:611
 msgid "They were changed by hand after the end, and the update would replace that."
 msgstr ""
 
-#: assets/editor.js:622
+#: assets/editor.js:618
 msgid "Keep Them"
 msgstr ""
 
-#: assets/editor.js:627
+#: assets/editor.js:624
 msgid "The live blog has ended, and the post has these results. Later entries still count. If you correct an earlier one, you are asked here."
 msgstr ""
 
-#: assets/editor.js:631
+#: assets/editor.js:628
 msgid "The live blog has ended. Save the post to keep these results in it."
 msgstr ""
 
-#: assets/editor.js:636
+#: assets/editor.js:633
 msgid "The live blog has ended, but these results are not in the post yet. Without this plugin, they would be gone."
 msgstr ""
 
-#: assets/editor.js:643
+#: assets/editor.js:639
 msgid "Keep in Post"
 msgstr ""
 
 #: assets/editor.js:646
-msgid "These results follow the live blog. You can also change them here, or paste a new running order."
-msgstr ""
-
-#: assets/editor.js:654
 msgid "Readers do not see the points, because the order has changed. Paste or type the new ones."
 msgstr ""
 
-#: assets/editor.js:739
+#: assets/editor.js:657
+msgid "Update the results, and then save the post to keep them in it."
+msgstr ""
+
+#: assets/editor.js:661
+msgid "You do not have to save the post."
+msgstr ""
+
+#: assets/editor.js:664
+msgid "Entries that came in since you started change your table when you update it."
+msgstr ""
+
+#: assets/editor.js:770
 msgid "Results updated."
 msgstr ""
 
-#: assets/editor.js:801
+#: assets/editor.js:832
 msgid "Most of these drivers were not in the table, so the pasted one has replaced it."
 msgstr ""
 
 #. translators: %s: names of drivers.
-#: assets/editor.js:811
+#: assets/editor.js:842
 #, js-format
 msgid "Back in the race: %s."
 msgstr ""
 
 #. translators: %s: headings of a table, such as "Laps, Points".
-#: assets/editor.js:821
+#: assets/editor.js:852
 #, js-format
 msgid "Cleared where they are no longer true: %s."
 msgstr ""
 
 #. translators: %s: headings of a table, such as "Speed, Tires".
-#: assets/editor.js:833
+#: assets/editor.js:864
 #, js-format
 msgid "Left out: %s."
 msgstr ""
 
 #. translators: %d: number of rows.
-#: assets/editor.js:858
+#: assets/editor.js:889
 #, js-format
 msgid "%d row pasted."
 msgid_plural "%d rows pasted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/editor.js:930
+#: assets/editor.js:961
 msgid "It is not clear what the columns are. Add a row of headings, such as Pos, Driver, Team and Time, and paste again."
 msgstr ""
 
 #. translators: %d: number of a row.
-#: assets/editor.js:1019
+#: assets/editor.js:1050
 #, js-format
 msgid "Moved to row %d."
 msgstr ""
 
-#: assets/editor.js:1096
+#: assets/editor.js:1127
 msgid "Edit table"
 msgstr ""
 
-#: assets/editor.js:1100
+#: assets/editor.js:1131
 msgid "Insert row before"
 msgstr ""
 
-#: assets/editor.js:1104
+#: assets/editor.js:1135
 msgid "Insert row after"
 msgstr ""
 
-#: assets/editor.js:1110
+#: assets/editor.js:1141
 msgid "Move row up"
 msgstr ""
 
-#: assets/editor.js:1115
+#: assets/editor.js:1146
 msgid "Move row down"
 msgstr ""
 
-#: assets/editor.js:1122
+#: assets/editor.js:1153
 msgid "Delete row"
 msgstr ""
 
-#: assets/editor.js:1130
+#: assets/editor.js:1161
 msgid "Change status"
 msgstr ""
 
-#: assets/editor.js:1154
+#: assets/editor.js:1185
 msgid "Preview"
 msgstr ""
 
-#: assets/editor.js:1164
+#: assets/editor.js:1195
 msgid "Columns"
 msgstr ""
 
-#: assets/editor.js:1178
+#: assets/editor.js:1209
 msgid "Counted from the grid. Type +2, -1 or 0 to say something else."
 msgstr ""
 
-#: assets/editor.js:1188
+#: assets/editor.js:1219
 msgid "Classes"
 msgstr ""
 
-#: assets/editor.js:1190
+#: assets/editor.js:1221
 msgid "Rank each class by itself"
 msgstr ""
 
-#: assets/editor.js:1191
+#: assets/editor.js:1222
 msgid "Divides the table by class, with a position in each one."
 msgstr ""
 
 #. translators: %d: number of a lap, hour or stage.
-#: assets/editor.js:1284
+#: assets/editor.js:1323
 #, js-format
 msgid "The live blog is at %d. One of the two is wrong."
 msgstr ""
 
-#: assets/editor.js:1293
+#: assets/editor.js:1332
 msgid "Title"
 msgstr ""
 
-#: assets/editor.js:1304
+#: assets/editor.js:1343
 msgid "Note"
 msgstr ""
 
-#: assets/editor.js:1305
+#: assets/editor.js:1344
 msgid "What these results are, such as After stage 4"
 msgstr ""
 
 #. translators: %s: heading, such as Team.
-#: assets/editor.js:1355
+#: assets/editor.js:1394
 #, js-format
 msgid "Heading: %s"
 msgstr ""
 
 #. translators: 1: heading, such as Team, 2: number of a row.
-#: assets/editor.js:1412
+#: assets/editor.js:1451
 #, js-format
 msgid "%1$s, row %2$d"
 msgstr ""

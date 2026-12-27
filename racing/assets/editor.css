@@ -78,8 +78,27 @@
 	margin: 0;
 }
 
-.gaffr-racing-results__bar p + p {
+.gaffr-racing-results__bar p + p,
+.gaffr-racing-results__turns + p {
 	margin-block-start: 4px;
+}
+
+.gaffr-racing-results__turns {
+	display: grid;
+}
+
+.gaffr-racing-results__turns p {
+	grid-area: 1 / 1;
+	margin: 0;
+	visibility: hidden;
+}
+
+.gaffr-racing-results__turns p.is-shown {
+	visibility: visible;
+}
+
+.gaffr-racing-results__total .is-held {
+	visibility: hidden;
 }
 
 .gaffr-racing-results__buttons {

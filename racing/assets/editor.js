@@ -510,14 +510,14 @@
 		if ( ! results.isFollowing || ( ! state && ! results.status ) ) {
 			return null;
 		}
-		const getButton = ( text, onClick, variant ) =>
+		const getButton = ( text, onClick, variant, isIdle = false ) =>
 			el(
 				Button,
 				{
 					__next40pxDefaultSize: true,
 					variant,
 					isBusy: isPublishing,
-					disabled: isPublishing,
+					disabled: isPublishing || isIdle,
 					accessibleWhenDisabled: true,
 					onClick,
 				},
@@ -538,6 +538,17 @@
 				'gaffr-racing'
 			),
 		];
+		let idle = __(
+			'These results follow the live blog. You can also change them here, or paste a new running order.',
+			'gaffr-racing'
+		);
+		const notSeen = __( 'Readers do not see your changes yet.', 'gaffr-racing' );
+		// The buttons are there before a change, and the texts take turns in one place, or the
+		// table would move away under the first letter that somebody types.
+		const idleButtons = [
+			getButton( __( 'Update Results', 'gaffr-racing' ), undefined, 'primary', true ),
+			getButton( __( 'Discard Changes', 'gaffr-racing' ), undefined, 'tertiary', true ),
+		];
 		let buttons = [];
 		if ( ! state ) {
 			texts = [
@@ -548,24 +559,9 @@
 			];
 		} else if ( hasChanges ) {
 			texts = [
-				isOutdated
-					? __(
-							'Someone else has updated the results since you started. Entries count either way.',
-							'gaffr-racing'
-					  )
-					: [
-							__( 'Readers do not see your changes yet.', 'gaffr-racing' ),
-							results.status === 'ended'
-								? __(
-										'Update the results, and then save the post to keep them in it.',
-										'gaffr-racing'
-								  )
-								: __( 'You do not have to save the post.', 'gaffr-racing' ),
-					  ].join( ' ' ),
-				! isOutdated &&
-					results.hasNewEntries &&
+				isOutdated &&
 					__(
-						'Entries that came in since you started change your table when you update it.',
+						'Someone else has updated the results since you started. Entries count either way.',
 						'gaffr-racing'
 					),
 				missing.length > 0 &&
@@ -622,7 +618,8 @@
 				getButton( __( 'Keep Them', 'gaffr-racing' ), () => onCorrection( false ), 'tertiary' ),
 			];
 		} else if ( isLive && results.status === 'ended' ) {
-			texts = [
+			texts = [];
+			idle =
 				{
 					post: __(
 						'The live blog has ended, and the post has these results. Later entries still count. If you correct an earlier one, you are asked here.',
@@ -633,21 +630,16 @@
 						'gaffr-racing'
 					),
 				}[ kept ] ??
-					__(
-						'The live blog has ended, but these results are not in the post yet. Without this plugin, they would be gone.',
-						'gaffr-racing'
-					),
-			];
+				__(
+					'The live blog has ended, but these results are not in the post yet. Without this plugin, they would be gone.',
+					'gaffr-racing'
+				);
 			buttons = kept
-				? []
+				? idleButtons
 				: [ getButton( __( 'Keep in Post', 'gaffr-racing' ), results.keepNow, 'primary' ) ];
 		} else if ( isLive ) {
-			texts = [
-				__(
-					'These results follow the live blog. You can also change them here, or paste a new running order.',
-					'gaffr-racing'
-				),
-			];
+			texts = [];
+			buttons = idleButtons;
 		}
 		if ( isLive && lostPoints && columns.includes( 'points' ) && ! hasPoints( rows ) ) {
 			texts.push(
@@ -657,12 +649,51 @@
 				)
 			);
 		}
+		const turns = [
+			idle,
+			notSeen +
+				' ' +
+				( results.status === 'ended'
+					? __(
+							'Update the results, and then save the post to keep them in it.',
+							'gaffr-racing'
+					  )
+					: __( 'You do not have to save the post.', 'gaffr-racing' ) ),
+			notSeen +
+				' ' +
+				__(
+					'Entries that came in since you started change your table when you update it.',
+					'gaffr-racing'
+				),
+		];
+		let turn = 0;
+		if ( hasChanges ) {
+			turn = results.hasNewEntries ? 2 : 1;
+		}
 		return el(
 			'div',
 			{ className: 'gaffr-racing-results__bar' },
 			el(
 				'div',
 				{ className: 'gaffr-racing-results__texts' },
+				isLive &&
+					! isOutdated &&
+					( hasChanges || ! correction ) &&
+					el(
+						'div',
+						{ className: 'gaffr-racing-results__turns' },
+						...turns.map( ( text, index ) =>
+							el(
+								'p',
+								{
+									key: index,
+									className: index === turn ? 'is-shown' : undefined,
+									'aria-hidden': index !== turn,
+								},
+								text
+							)
+						)
+					),
 				...[ ...texts, results.error ]
 					.filter( Boolean )
 					.map( ( text ) => el( 'p', { key: text }, text ) )
@@ -1275,10 +1306,18 @@
 								set( { total: event.target.value.replace( /\D/g, '' ) } ),
 						} ),
 						attributes.total &&
-							results.count > Number( attributes.total ) &&
+							results.count > 0 &&
 							el(
 								'strong',
-								null,
+								{
+									// It holds its room, so that a click on a lap moves nothing.
+									className:
+										results.count > Number( attributes.total )
+											? undefined
+											: 'is-held',
+									'aria-hidden':
+										results.count <= Number( attributes.total ),
+								},
 								sprintf(
 									/* translators: %d: number of a lap, hour or stage. */
 									__( 'The live blog is at %d. One of the two is wrong.', 'gaffr-racing' ),
