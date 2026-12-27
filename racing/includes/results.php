@@ -145,7 +145,8 @@ function gaffr_racing_get_seconds( $text ) {
 }
 
 /**
- * Find the rows with the fastest lap.
+ * Find the rows with the fastest lap: as an entry of the live blog says, or else the best
+ * time.
  *
  * @param array[] $rows Rows.
  * @return int[] Their keys. More than one only when they have the same time, and none when
@@ -153,6 +154,10 @@ function gaffr_racing_get_seconds( $text ) {
  *               one of them cannot be read, since it could be the fastest.
  */
 function gaffr_racing_get_fastest( $rows ) {
+	$chosen = array_keys( array_filter( $rows, static fn( $row ) => ! empty( $row['fastest'] ) ) );
+	if ( $chosen ) {
+		return $chosen;
+	}
 	$laps  = array_filter( array_map( static fn( $row ) => gaffr_racing_text( $row, 'best' ), $rows ), 'strlen' );
 	$times = array_map( 'gaffr_racing_get_seconds', $laps );
 	if ( in_array( null, $times, true ) ) {
@@ -280,7 +285,8 @@ function gaffr_racing_render_state( $state ) {
  */
 function gaffr_racing_get_instead( $row, $room ) {
 	foreach ( array( 'time', 'laps' ) as $key ) {
-		$text = isset( $room[ $key ] ) ? gaffr_racing_get_cell( $row, $key ) : '';
+		$is_reason = 'time' === $key && '' !== gaffr_racing_get_state( $row );
+		$text      = isset( $room[ $key ] ) || $is_reason ? gaffr_racing_get_cell( $row, $key ) : '';
 		if ( '' === $text ) {
 			continue;
 		}
@@ -291,6 +297,26 @@ function gaffr_racing_get_instead( $row, $room ) {
 		return array( $key, $text );
 	}
 	return array();
+}
+
+/**
+ * Name each row, so that open pages know it when it moves.
+ *
+ * @param array[] $rows Rows.
+ * @return string[] Keyed as the rows. Each one is there once.
+ */
+function gaffr_racing_get_row_keys( $rows ) {
+	$keys = array();
+	foreach ( $rows as $index => $row ) {
+		$name = gaffr_racing_fold( gaffr_racing_text( $row, 'name' ) );
+		foreach ( array( $name, trim( gaffr_racing_text( $row, 'number' ) . ' ' . $name ), $name . ' ' . $index ) as $key ) {
+			if ( '' !== $key && ! in_array( $key, $keys, true ) ) {
+				break;
+			}
+		}
+		$keys[ $index ] = $key;
+	}
+	return $keys;
 }
 
 /**
@@ -323,7 +349,7 @@ function gaffr_racing_render_results( $attributes ) {
 	foreach ( $shown as $key => $column ) {
 		$has_text = 'change' === $key
 			? array_filter( $changes, 'is_int' )
-			: array_filter( $rows, static fn( $row ) => '' !== gaffr_racing_get_cell( $row, $key ) );
+			: array_filter( $rows, static fn( $row ) => '' !== gaffr_racing_get_cell( $row, $key ) || ( 'gap' === $key && gaffr_racing_get_instead( $row, array() ) ) );
 		if ( ! $has_text ) {
 			unset( $shown[ $key ] );
 			continue;
@@ -361,11 +387,12 @@ function gaffr_racing_render_results( $attributes ) {
 		$groups[ 'c' . ( $by_class ? gaffr_racing_text( $row, 'class' ) : '' ) ][ $index ] = $row;
 	}
 
+	$keys = gaffr_racing_get_row_keys( $rows );
 	$body = '';
 	foreach ( $groups as $group => $members ) {
 		$body   .= '<tbody>';
 		$class   = substr( $group, 1 );
-		$fastest = isset( $shown['best'] ) ? gaffr_racing_get_fastest( $members ) : array();
+		$fastest = isset( $shown['best'] ) || array_filter( array_column( $members, 'fastest' ) ) ? gaffr_racing_get_fastest( $members ) : array();
 		if ( '' !== $class ) {
 			$body .= sprintf( '<tr><th scope="rowgroup" colspan="%1$d" class="gaffr-racing-results__class-name">%2$s</th></tr>', 2 + count( $shown ), esc_html( $class ) );
 		}
@@ -384,7 +411,7 @@ function gaffr_racing_render_results( $attributes ) {
 				$cells[ $key ] = sprintf(
 					'<td class="%1$s"><bdi%2$s>%3$s</bdi></td>',
 					esc_attr( $classes[ $key ] . ( $is_long ? ' is-long' : '' ) ),
-					$instead ? ' class="gaffr-racing-results__until--' . $room[ $instead[0] ] . '"' : '',
+					$instead && isset( $room[ $instead[0] ] ) ? ' class="gaffr-racing-results__until--' . $room[ $instead[0] ] . '"' : '',
 					esc_html( $text )
 				);
 			}
@@ -400,14 +427,15 @@ function gaffr_racing_render_results( $attributes ) {
 			}
 			$crew  = $has_crew ? gaffr_racing_text( $row, 'crew' ) : '';
 			$body .= sprintf(
-				'<tr class="gaffr-racing-results__row%1$s"><td class="gaffr-racing-results__position">%2$s</td>%3$s<th scope="row" class="gaffr-racing-results__name"><span class="gaffr-racing-results__main">%4$s%5$s</span>%6$s</th>%7$s</tr>',
+				'<tr class="gaffr-racing-results__row%1$s" data-gaffr-key="%8$s"><td class="gaffr-racing-results__position">%2$s</td>%3$s<th scope="row" class="gaffr-racing-results__name"><span class="gaffr-racing-results__main">%4$s%5$s</span>%6$s</th>%7$s</tr>',
 				'' === $state ? '' : ' is-' . $state,
 				'' === $positions[ $index ] && '' !== $state ? gaffr_racing_render_state( $state ) : esc_html( $positions[ $index ] ),
 				implode( '', array_intersect_key( $cells, $before ) ),
 				$name,
 				'' !== $positions[ $index ] && '' !== $state ? ' ' . gaffr_racing_render_state( $state ) : '',
 				'' === $crew ? '' : '<span class="gaffr-racing-results__crew">' . esc_html( $crew ) . '</span>',
-				implode( '', array_intersect_key( $cells, $after ) )
+				implode( '', array_intersect_key( $cells, $after ) ),
+				esc_attr( $keys[ $index ] )
 			);
 		}
 		$body .= '</tbody>';
@@ -443,7 +471,8 @@ function gaffr_racing_register_results() {
 	wp_register_script(
 		'gaffr-racing-editor',
 		plugins_url( 'assets/editor.js', $plugin ),
-		array( 'gaffr-racing-table', 'wp-a11y', 'wp-block-editor', 'wp-blocks', 'wp-components', 'wp-compose', 'wp-data', 'wp-element', 'wp-html-entities', 'wp-i18n', 'wp-notices', 'wp-primitives', 'wp-server-side-render' ),
+		// The script of the live blog has the hook for blocks that follow it.
+		array( 'gaffr-racing-table', 'gaffr-liveblog-editor-script', 'wp-a11y', 'wp-block-editor', 'wp-blocks', 'wp-components', 'wp-compose', 'wp-data', 'wp-element', 'wp-html-entities', 'wp-i18n', 'wp-notices', 'wp-primitives', 'wp-server-side-render' ),
 		$version,
 		true
 	);

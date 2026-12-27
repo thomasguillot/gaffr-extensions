@@ -1,0 +1,513 @@
+/**
+ * Follows a race with an editor and a reader who have the page open at the same time.
+ *
+ * Needs a throwaway site with Gaffr and this plugin. It makes its own posts and deletes
+ * them. See site.mjs for the settings.
+ */
+
+import { SHOTS, SITE, axe, browser, check, end, openEditor, runPHP } from './site.mjs';
+
+const RESULTS = 'gaffr-racing/results';
+const LIVEBLOG = 'racing-live-test-1';
+
+/**
+ * Publish a post with a live blog that is live.
+ *
+ * @param {string}   title   Title.
+ * @param {Object[]} results Attributes of the tables.
+ * @return {{id: number, url: string}} Post.
+ */
+const makePost = ( title, results ) =>
+	runPHP( `
+	$content = get_comment_delimited_block_content( 'gaffr/liveblog', array( 'liveblogId' => '${ LIVEBLOG }', 'sport' => 'racing' ), '' );
+	foreach ( json_decode( base64_decode( '${ Buffer.from( JSON.stringify( results ) ).toString( 'base64' ) }' ), true ) as $attributes ) {
+		$content .= get_comment_delimited_block_content( '${ RESULTS }', $attributes, '' );
+	}
+	$content .= str_repeat( '<!-- wp:paragraph --><p>Some more about this race.</p><!-- /wp:paragraph -->', 40 );
+	$id = wp_insert_post( wp_slash( array( 'post_title' => '${ title }', 'post_status' => 'publish', 'post_content' => $content ) ) );
+	gaffr_update_state( $id, '${ LIVEBLOG }', array( 'status' => 'live' ) );
+	$result = array( 'id' => $id, 'url' => get_permalink( $id ) );
+` );
+
+const publishElsewhere = ( id, entry ) =>
+	runPHP(
+		`$result = gaffr_save_entry( ${ id }, '${ LIVEBLOG }', json_decode( '${ JSON.stringify( entry ) }', true ) )['id'];`
+	);
+
+async function openReader( url, options = {} ) {
+	const context = await browser.newContext( {
+		ignoreHTTPSErrors: true,
+		viewport: { width: 390, height: 800 },
+		...options,
+	} );
+	const page = await context.newPage();
+	const isAnswer = ( response ) => response.url().includes( '/updates' );
+	page.requests = 0;
+	page.on( 'request', ( request ) => {
+		page.requests += request.url().includes( '/updates' ) ? 1 : 0;
+	} );
+	const first = page.waitForResponse( isAnswer );
+	await page.goto( url );
+	await first;
+	await page.waitForTimeout( 200 );
+	// What an open page does when it is back online, which saves the wait of a minute.
+	page.poll = async () => {
+		const answer = page.waitForResponse( isAnswer );
+		await page.evaluate( () =>
+			window.dispatchEvent( new window.Event( 'online' ) )
+		);
+		await answer;
+		await page.waitForTimeout( 150 );
+	};
+	page.read = ( table = 0 ) =>
+		page.evaluate(
+			( index ) =>
+				Array.from(
+					document
+						.querySelectorAll( '.gaffr-racing-results__table' )
+						[ index ].querySelectorAll( '.gaffr-racing-results__row' ),
+					( row ) =>
+						( row.querySelector(
+							'.gaffr-racing-results__position [aria-hidden]'
+						) ?? row.querySelector( '.gaffr-racing-results__position' ) )
+							.textContent +
+						' ' +
+						row
+							.querySelector( '.gaffr-racing-results__main' )
+							.textContent.split( ' ' )[ 0 ]
+							.replace( ',', '' )
+				).join( ', ' ),
+			table
+		);
+	return page;
+}
+
+const editors = {};
+async function open( id ) {
+	const page = await openEditor( 'post.php?post=' + id + '&action=edit' );
+	const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+	const form = canvas.locator( '.gaffr-liveblog__composer .gaffr-entry-form' );
+	await form.waitFor();
+	const choose = async ( target, type ) => {
+		await target.getByRole( 'button', { name: 'Change type' } ).click();
+		await page
+			.getByRole( 'menuitemradio', { name: type, exact: true } )
+			.click();
+	};
+	const publish = async ( type, driver, value ) => {
+		await choose( form, type );
+		if ( driver ) {
+			await form.getByRole( 'combobox' ).fill( driver );
+			await form
+				.getByRole( 'option' )
+				.first()
+				.click( { timeout: 3000 } )
+				.catch( () => {} );
+		}
+		if ( value ) {
+			await form.locator( '.gaffr-entry-form__value input' ).fill( value );
+		}
+		const saved = page.waitForResponse(
+			( response ) =>
+				/entries/.test( response.url() ) &&
+				response.request().method() === 'POST'
+		);
+		await form.getByRole( 'button', { name: 'Publish Entry' } ).click();
+		await saved;
+	};
+	editors[ id ] = page;
+	return { page, canvas, form, choose, publish };
+}
+
+const waitFor = async ( getValue, wanted ) => {
+	for ( let tries = 0; tries < 60; tries++ ) {
+		const value = await getValue();
+		if ( value === wanted ) {
+			return value;
+		}
+		await new Promise( ( resolve ) => setTimeout( resolve, 250 ) );
+	}
+	return getValue();
+};
+const isPostDirty = ( page ) =>
+	page.evaluate( () =>
+		window.wp.data.select( 'core/editor' ).isEditedPostDirty()
+	);
+
+const paste = ( target, text ) =>
+	target.evaluate( ( element, plain ) => {
+		const clipboardData = new DataTransfer();
+		clipboardData.setData( 'text/plain', plain );
+		element.dispatchEvent(
+			new ClipboardEvent( 'paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData,
+			} )
+		);
+	}, text );
+
+// A circuit race, from the grid to the finish.
+const circuit = makePost( 'Live test: circuit', [
+	{
+		caption: 'Race',
+		columns: [ 'change', 'number', 'team', 'grid', 'gap', 'pits', 'best' ],
+		rows: [ 'Ann', 'Bob', 'Cy', 'Dee' ].map( ( name, index ) => ( {
+			name,
+			number: String( index + 1 ),
+			grid: String( index + 1 ),
+			team: 'Quillgate',
+		} ) ),
+	},
+	{ caption: 'Qualifying', rows: [ { name: 'Dee' }, { name: 'Ann' } ] },
+] );
+{
+	const { page, canvas, choose, publish } = await open( circuit.id );
+	const reader = await openReader( circuit.url );
+	const table = canvas.locator( '.wp-block-gaffr-racing-results' ).first();
+	const readEditor = () =>
+		table
+			.locator( '[data-cell$=".name"]' )
+			.evaluateAll( ( cells ) =>
+				cells.map( ( { value } ) => value ).join( ' ' )
+			);
+
+	check(
+		'The editor says that the table follows the live blog, and only that one',
+		( await canvas
+			.getByText( 'These results follow the live blog.' )
+			.count() ) === 1
+	);
+	await reader.evaluate( () => {
+		document.querySelectorAll( '[data-gaffr-key]' ).forEach( ( row ) => {
+			row.isOld = true;
+		} );
+		document.querySelector( '.gaffr-racing-results__scroll' ).focus();
+		window.scrollTo( 0, 500 );
+		window.messages = [];
+		new MutationObserver( ( [ { target } ] ) => {
+			if ( target.textContent ) {
+				window.messages.push( target.textContent );
+			}
+		} ).observe( document.querySelector( '.gaffr-liveblog__announcer' ), {
+			childList: true,
+		} );
+	} );
+
+	await publish( 'Overtake', 'Cy', '1' );
+	await reader.poll();
+	check(
+		'An overtake reaches an open page',
+		( await reader.read() ) === '1 Cy, 2 Ann, 3 Bob, 4 Dee',
+		await reader.read()
+	);
+	check(
+		'The other table stays as typed',
+		( await reader.read( 1 ) ) === '1 Dee, 2 Ann'
+	);
+	const stays = await reader.evaluate( () => ( {
+		rows: Array.from(
+			document
+				.querySelector( '.gaffr-racing-results__table' )
+				.querySelectorAll( '[data-gaffr-key]' )
+		).every( ( row ) => row.isOld ),
+		focus: document.activeElement.className,
+		scroll: window.scrollY,
+		sliding: document.getAnimations().length,
+	} ) );
+	check(
+		'The rows are the same elements, and the focus and the place on the page stay',
+		stays.rows &&
+			stays.focus === 'gaffr-racing-results__scroll' &&
+			Math.abs( stays.scroll - 500 ) < 200,
+		JSON.stringify( stays )
+	);
+	check( 'The rows slide to their places', stays.sliding >= 3, stays.sliding );
+	const messages = await reader.evaluate( () => window.messages );
+	check(
+		'A screen reader hears one short message',
+		messages.length === 1 && messages[ 0 ].length < 40,
+		messages
+	);
+	check(
+		'The table in the editor changes too, and the post does not',
+		( await waitFor( readEditor, 'Cy Ann Bob Dee' ) ) === 'Cy Ann Bob Dee' &&
+			! ( await isPostDirty( page ) )
+	);
+
+	const entry = canvas.locator( '[data-entry]' ).first();
+	await entry.getByRole( 'button', { name: 'Options' } ).click();
+	await page.getByRole( 'menuitem', { name: 'Edit' } ).click();
+	const editing = canvas.locator( '.is-editing .gaffr-entry-form' );
+	await editing.locator( '.gaffr-entry-form__value input' ).fill( '2' );
+	await editing.getByRole( 'button', { name: 'Save Entry' } ).click();
+	await editing.waitFor( { state: 'detached' } );
+	await reader.poll();
+	check(
+		'A corrected entry corrects the table',
+		( await reader.read() ) === '1 Ann, 2 Cy, 3 Bob, 4 Dee',
+		await reader.read()
+	);
+
+	await publish( 'Overtake', 'Zoe', '1' );
+	check(
+		'The editor reads why an entry changes nothing',
+		await canvas
+			.getByText( 'Not in the results, which have nobody' )
+			.first()
+			.waitFor()
+			.then( () => true )
+	);
+	await publish( 'Retirement', 'Ann', 'Gearbox' );
+	await publish( 'Fastest lap', 'Bob', '1:21.500' );
+	await publish( 'Pit stop', 'Dee' );
+	await publish( 'Safety car' );
+	await reader.poll();
+	const row = ( name ) =>
+		reader.locator( `[data-gaffr-key="${ name }"]` ).first();
+	check(
+		'A retirement, a fastest lap and a pit stop',
+		( await reader.read() ) === '1 Cy, 2 Bob, 3 Dee, DNF Ann' &&
+			( await row( 'ann' ).innerText() ).includes( 'Gearbox' ) &&
+			( await row( 'bob' )
+				.locator( '.gaffr-racing-results__fastest' )
+				.count() ) === 1 &&
+			( await row( 'dee' )
+				.locator( '.gaffr-racing-results__pits' )
+				.textContent() ) === '1',
+		await reader.read()
+	);
+	if ( SHOTS ) {
+		await page.screenshot( { path: SHOTS + '/live-editor.png' } );
+	}
+
+	await paste(
+		table.locator( '[data-cell="0.name"]' ),
+		'Pos\tDriver\tGap\n1\tDee\t\n2\tCy\t+0.8\n3\tBob\t+4.1\nDNF\tAnn\t'
+	);
+	await reader.poll();
+	check(
+		'A pasted order waits for Update Results',
+		( await reader.read() ).startsWith( '1 Cy' ) &&
+			! ( await isPostDirty( page ) )
+	);
+	if ( SHOTS ) {
+		await page.screenshot( { path: SHOTS + '/live-editor-changes.png' } );
+	}
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await page.getByText( 'Results updated.' ).first().waitFor();
+	await reader.poll();
+	check(
+		'It then reaches readers without saving the post',
+		( await reader.read() ) === '1 Dee, 2 Cy, 3 Bob, DNF Ann' &&
+			( await row( 'cy' ).innerText() ).includes( '+0.8' ) &&
+			! ( await isPostDirty( page ) ),
+		await reader.read()
+	);
+	await publish( 'Overtake', 'Bob', '2' );
+	await reader.poll();
+	check(
+		'Only later entries change it',
+		( await reader.read() ) === '1 Dee, 2 Bob, 3 Cy, DNF Ann',
+		await reader.read()
+	);
+
+	await waitFor( readEditor, 'Dee Bob Cy Ann' );
+	await table.locator( '[data-cell="2.gap"]' ).fill( '+9' );
+	await table.locator( '[data-cell="1.gap"]' ).fill( '+5' );
+	await page.keyboard.press( 'ControlOrMeta+z' );
+	check(
+		'Undo takes back a change that is not published',
+		( await table.locator( '[data-cell="1.gap"]' ).inputValue() ) === '' &&
+			( await table.locator( '[data-cell="2.gap"]' ).inputValue() ) === '+9'
+	);
+	publishElsewhere( circuit.id, {
+		kind: 'racing-overtake',
+		player: 'Cy',
+		value: '1',
+	} );
+	await table
+		.getByRole( 'button', { name: 'Keep Mine' } )
+		.waitFor( { timeout: 15000 } );
+	await table.getByRole( 'button', { name: 'Use Theirs' } ).click();
+	check(
+		'The editor learns of a change by someone else',
+		( await waitFor( readEditor, 'Cy Dee Bob Ann' ) ) === 'Cy Dee Bob Ann',
+		await readEditor()
+	);
+
+	const last = canvas.locator( '[data-entry]' ).first();
+	await waitFor( () => last.innerText().then( ( text ) => text.includes( 'Cy' ) ), true );
+	await last.getByRole( 'button', { name: 'Options' } ).click();
+	await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
+	await page.getByText( 'Entry deleted.' ).first().waitFor();
+	await reader.poll();
+	const open_ = await reader.read();
+	const context = await browser.newContext( {
+		ignoreHTTPSErrors: true,
+		javaScriptEnabled: false,
+	} );
+	const still = await context.newPage();
+	await still.goto( circuit.url );
+	const printed = await still
+		.locator( '.gaffr-racing-results__table' )
+		.first()
+		.locator( '[data-gaffr-key]' )
+		.evaluateAll( ( rows ) => rows.map( ( { dataset } ) => dataset.gaffrKey ).join( ' ' ) );
+	check(
+		'A deleted entry takes its change back, and a page without scripts has the same',
+		open_ === '1 Dee, 2 Bob, 3 Cy, DNF Ann' && printed === 'dee bob cy ann',
+		open_ + ' / ' + printed
+	);
+
+	const calm = await openReader( circuit.url, { reducedMotion: 'reduce' } );
+	await publish( 'Overtake', 'Cy', '1' );
+	await calm.poll();
+	check(
+		'Nothing slides for less motion',
+		( await calm.read() ).startsWith( '1 Cy' ) &&
+			( await calm.evaluate( () => document.getAnimations().length ) ) === 0
+	);
+	await calm.addScriptTag( { path: axe } );
+	const found = await calm.evaluate( async () =>
+		( await window.axe.run( { include: [ '.wp-block-gaffr-racing-results' ] } ) ).violations.map( ( { id } ) => id )
+	);
+	check( 'axe-core finds nothing after an update', ! found.length, found );
+
+	await choose( canvas.locator( '.gaffr-liveblog__composer .gaffr-entry-form' ), 'Safety car' );
+	check(
+		'Only a Type that needs them has the fields',
+		( await canvas
+			.locator( '.gaffr-liveblog__composer .gaffr-entry-form' )
+			.getByRole( 'combobox' )
+			.count() ) === 0
+	);
+
+	runPHP( `$result = gaffr_update_state( ${ circuit.id }, '${ LIVEBLOG }', array( 'status' => 'ended' ) );` );
+	await reader.poll();
+	const { requests } = reader;
+	await reader.evaluate( () => window.dispatchEvent( new window.Event( 'online' ) ) );
+	await reader.waitForTimeout( 3500 );
+	check( 'After the end nobody asks', reader.requests === requests );
+}
+
+// An endurance race: two cars with one name, crews, and a ranking for each class.
+const endurance = makePost( 'Live test: endurance', [
+	{
+		columns: [ 'number', 'crew', 'class', 'laps' ],
+		groupByClass: true,
+		rows: [
+			{ class: 'Prototype', number: '8', name: 'Quillgate', crew: 'Varnholt / Solvane' },
+			{ class: 'Prototype', number: '7', name: 'Quillgate', crew: 'Immerling / Ashgrove' },
+			{ class: 'Grand touring', number: '63', name: 'Pellworth', crew: 'Marrable' },
+			{ class: 'Grand touring', number: '92', name: 'Brindlecott', crew: 'Osterby' },
+		],
+	},
+] );
+{
+	const { page, form, choose, publish } = await open( endurance.id );
+	const reader = await openReader( endurance.url );
+	await choose( form, 'Overtake' );
+	await form.getByRole( 'combobox' ).fill( 'quill' );
+	await form.getByRole( 'option' ).first().waitFor();
+	const options = await form.getByRole( 'option' ).allInnerTexts();
+	check(
+		'Two cars with one name are told apart',
+		options.length === 2 &&
+			options[ 0 ].startsWith( '8 Quillgate' ) &&
+			options[ 1 ].includes( 'Ashgrove' ),
+		options
+	);
+	if ( SHOTS ) {
+		await page.screenshot( { path: SHOTS + '/live-editor-driver.png' } );
+	}
+	await publish( 'Overtake', '7 Quill', '1' );
+	await publish( 'Overtake', 'Brind', '1' );
+	await reader.poll();
+	const order = await reader
+		.locator( '.gaffr-racing-results__number' )
+		.allInnerTexts();
+	check(
+		'Each class has its own places',
+		order.join( ' ' ) === 'No. 7 8 92 63' ||
+			( await reader
+				.locator( '[data-gaffr-key]' )
+				.evaluateAll( ( rows ) =>
+					rows.map( ( { dataset } ) => dataset.gaffrKey ).join( ', ' )
+				) ) === '7 quillgate, quillgate, brindlecott, pellworth',
+		order
+	);
+	await publish( 'Retirement', 'Pellworth', 'Fire' );
+	await reader.poll();
+	check(
+		'A car that is out stays in its class',
+		( await reader.read() ) === '1 Quillgate, 2 Quillgate, 1 Brindlecott, DNF Pellworth',
+		await reader.read()
+	);
+}
+
+// A rally: the overall table is pasted after each stage.
+const rally = makePost( 'Live test: rally', [
+	{
+		caption: 'Overall',
+		columns: [ 'change', 'crew', 'time', 'gap' ],
+		rows: [
+			{ name: 'Solvane', crew: 'Rourke', time: '1:21:32.9' },
+			{ name: 'Ondaro', crew: 'Brandvane', time: '1:21:33.3', gap: '+0.4' },
+		],
+	},
+	{ caption: 'Stage 9', source: 'manual', columns: [ 'time' ], rows: [ { name: 'Ondaro', time: '9:51.6' } ] },
+] );
+{
+	const { page, canvas, publish } = await open( rally.id );
+	const reader = await openReader( rally.url );
+	const table = canvas.locator( '.wp-block-gaffr-racing-results' ).first();
+	await publish( 'Stage finish' );
+	await paste(
+		table.locator( '[data-cell="0.name"]' ),
+		'Pos\t+/-\tDriver / Co-driver\tTotal time\tDiff 1st\n1\t+1\tOndaro / Brandvane\t1:31:24.9\t\n2\t-1\tSolvane / Rourke\t1:31:27.0\t+2.1'
+	);
+	await page.keyboard.press( 'Escape' );
+	await table.locator( '[data-cell="0.name"]' ).focus();
+	await page.keyboard.press( 'ControlOrMeta+Enter' );
+	await page.getByText( 'Results updated.' ).first().waitFor();
+	await reader.poll();
+	check(
+		'A new overall table, published with the keyboard',
+		( await reader.read() ) === '1 Ondaro, 2 Solvane' &&
+			( await reader.read( 1 ) ) === '1 Ondaro',
+		await reader.read()
+	);
+	await publish( 'Retirement', 'Rourke', 'Suspension' );
+	await reader.poll();
+	check(
+		'A co-driver is enough to find the car',
+		( await reader.read() ) === '1 Ondaro, DNF Solvane',
+		await reader.read()
+	);
+
+	await table.locator( '[data-cell="0.name"]' ).click();
+	await page.mouse.move( 300, 300 );
+	await page.mouse.move( 340, 340 );
+	await page.getByRole( 'button', { name: 'Change source' } ).click();
+	await page.getByRole( 'menuitemradio', { name: 'Entered manually' } ).click();
+	const typed = await page.evaluate( ( name ) => {
+		const { getBlock, getBlocksByName } = window.wp.data.select( 'core/block-editor' );
+		return getBlock( getBlocksByName( name )[ 0 ] ).attributes;
+	}, RESULTS );
+	check(
+		'Entered manually keeps the table as it is now, in the post',
+		typed.source === 'manual' &&
+			typed.rows[ 0 ].name === 'Ondaro' &&
+			typed.rows[ 1 ].state === 'dnf',
+		JSON.stringify( typed )
+	);
+}
+
+for ( const page of Object.values( editors ) ) {
+	await page.close();
+}
+runPHP(
+	`foreach ( array( ${ [ circuit.id, endurance.id, rally.id ].join() } ) as $id ) { wp_delete_post( $id, true ); } $result = true;`
+);
+await end();

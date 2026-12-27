@@ -12,6 +12,18 @@
 	],
 	"textdomain": "gaffr-racing",
 	"attributes": {
+		"source": {
+			"type": "string",
+			"default": ""
+		},
+		"liveblogId": {
+			"type": "string",
+			"default": ""
+		},
+		"followsSince": {
+			"type": "number",
+			"default": 0
+		},
 		"caption": {
 			"type": "string",
 			"default": "",
@@ -48,6 +60,9 @@
 			"default": false
 		}
 	},
+	"usesContext": [
+		"postId"
+	],
 	"supports": {
 		"html": false,
 		"anchor": true,

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T09:37:28+00:00\n"
+"POT-Creation-Date: 2026-12-27T10:42:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 3.0.0-alpha-6a34f2f\n"
 "X-Domain: gaffr-racing\n"
@@ -39,7 +39,7 @@ msgstr ""
 msgid "https://thomasguillot.com/"
 msgstr ""
 
-#: gaffr-racing.php:52
+#: gaffr-racing.php:53
 msgid "Gaffr Racing adds motor racing to the blocks of Gaffr. To use it, install and activate Gaffr 1.0 or later."
 msgstr ""
 
@@ -53,7 +53,7 @@ msgid "No."
 msgstr ""
 
 #: includes/columns.php:25
-#: includes/patterns.php:108
+#: includes/patterns.php:95
 msgid "Drivers"
 msgstr ""
 
@@ -62,8 +62,10 @@ msgid "Class"
 msgstr ""
 
 #: includes/columns.php:27
-#: includes/patterns.php:109
-#: includes/variations.php:53
+#: includes/patterns.php:96
+#: includes/sport.php:24
+#: includes/sport.php:25
+#: includes/variations.php:55
 msgid "Team"
 msgstr ""
 
@@ -126,12 +128,12 @@ msgid "Best lap"
 msgstr ""
 
 #: includes/columns.php:41
-#: includes/kinds.php:37
+#: includes/kinds.php:38
 msgid "Penalty"
 msgstr ""
 
 #: includes/columns.php:42
-#: includes/sport.php:46
+#: includes/sport.php:51
 msgctxt "points"
 msgid "Pts"
 msgstr ""
@@ -160,6 +162,7 @@ msgid "DSQ"
 msgstr ""
 
 #: includes/columns.php:57
+#: includes/kinds.php:39
 msgid "Disqualified"
 msgstr ""
 
@@ -199,172 +202,218 @@ msgstr ""
 msgid "Out for the day, can restart"
 msgstr ""
 
-#: includes/kinds.php:24
-msgid "Start"
+#: includes/follow.php:118
+msgid "Not in the results, which have nobody with this name or number."
+msgstr ""
+
+#: includes/follow.php:118
+msgid "Not in the results: more than one car has this name. Edit the entry to add the number."
+msgstr ""
+
+#: includes/follow.php:251
+msgid "Not in the results: this car is out."
+msgstr ""
+
+#. translators: 1: first place, such as 1, 2: last place, such as 20.
+#: includes/follow.php:260
+#, php-format
+msgid "Not in the results. Edit the entry to add the new place, from %1$s to %2$s."
+msgstr ""
+
+#: includes/follow.php:337
+msgid "Not counted: the pit stops of this car are not a number."
 msgstr ""
 
 #: includes/kinds.php:25
-msgid "Overtake"
+msgid "Start"
 msgstr ""
 
 #: includes/kinds.php:26
-msgid "Pit stop"
+msgid "Overtake"
 msgstr ""
 
 #: includes/kinds.php:27
-msgid "Driver change"
+msgid "Pit stop"
 msgstr ""
 
 #: includes/kinds.php:28
-msgid "Fastest lap"
+msgid "Driver change"
 msgstr ""
 
 #: includes/kinds.php:29
-msgid "Power boost"
+msgid "Fastest lap"
 msgstr ""
 
 #: includes/kinds.php:30
-msgid "Stage finish"
+msgid "Power boost"
 msgstr ""
 
 #: includes/kinds.php:31
-msgid "Incident"
+msgid "Stage finish"
 msgstr ""
 
 #: includes/kinds.php:32
-msgid "Yellow flag"
+msgid "Incident"
 msgstr ""
 
 #: includes/kinds.php:33
-msgid "Safety car"
+msgid "Yellow flag"
 msgstr ""
 
 #: includes/kinds.php:34
-msgid "Virtual safety car"
+msgid "Safety car"
 msgstr ""
 
 #: includes/kinds.php:35
-msgid "Red flag"
+msgid "Virtual safety car"
 msgstr ""
 
 #: includes/kinds.php:36
+msgid "Red flag"
+msgstr ""
+
+#: includes/kinds.php:37
 msgid "Green flag"
 msgstr ""
 
-#: includes/kinds.php:38
+#: includes/kinds.php:40
 msgid "Retirement"
 msgstr ""
 
-#: includes/kinds.php:39
+#: includes/kinds.php:41
 msgid "Weather"
 msgstr ""
 
-#: includes/kinds.php:40
+#: includes/kinds.php:42
 msgid "Finish"
 msgstr ""
 
-#: includes/patterns.php:74
-msgid "Racing"
+#: includes/kinds.php:44
+msgctxt "whom an entry is about"
+msgid "Driver or car"
 msgstr ""
 
-#: includes/patterns.php:79
-msgid "Race Coverage"
+#: includes/kinds.php:48
+msgid "New place"
+msgstr ""
+
+#. translators: %s: place, such as 1.
+#: includes/kinds.php:50
+#, php-format
+msgctxt "place in a race"
+msgid "P%s"
+msgstr ""
+
+#: includes/kinds.php:55
+msgid "Lap time"
+msgstr ""
+
+#: includes/kinds.php:59
+#: includes/kinds.php:63
+msgid "Reason"
 msgstr ""
 
 #: includes/patterns.php:80
-msgid "The story of a circuit race, its results and qualifying, and a live blog."
-msgstr ""
-
-#: includes/patterns.php:81
 msgid "Who won, and where was the race decided?"
 msgstr ""
 
-#: includes/patterns.php:82
+#: includes/patterns.php:81
 msgid "Race results"
 msgstr ""
 
-#: includes/patterns.php:83
+#: includes/patterns.php:82
 msgid "As it happened"
 msgstr ""
 
-#: includes/patterns.php:85
+#: includes/patterns.php:84
 msgid "Qualifying"
 msgstr ""
 
-#: includes/patterns.php:86
+#: includes/patterns.php:85
 msgid "Qualifying results"
 msgstr ""
 
-#: includes/patterns.php:89
-msgid "Endurance Race Coverage"
-msgstr ""
-
-#: includes/patterns.php:90
-msgid "A race with classes: the story, a ranking for each class and a live blog."
-msgstr ""
-
-#: includes/patterns.php:91
+#: includes/patterns.php:86
 msgid "Who leads each class, and what changed in the last hour?"
 msgstr ""
 
-#: includes/patterns.php:92
+#: includes/patterns.php:87
 msgid "Results by class"
 msgstr ""
 
-#: includes/patterns.php:93
+#: includes/patterns.php:88
 msgid "Hour by hour"
 msgstr ""
 
-#: includes/patterns.php:97
-msgid "Rally Coverage"
-msgstr ""
-
-#: includes/patterns.php:98
-msgid "The overall classification, the last stage and a live blog."
-msgstr ""
-
-#: includes/patterns.php:99
+#: includes/patterns.php:90
 msgid "Who leads, and by how much?"
 msgstr ""
 
-#: includes/patterns.php:100
+#: includes/patterns.php:91
 msgid "Overall classification"
 msgstr ""
 
-#: includes/patterns.php:101
+#: includes/patterns.php:92
 msgid "Stage times"
 msgstr ""
 
-#: includes/patterns.php:102
+#: includes/patterns.php:93
 msgid "Stage by stage"
 msgstr ""
 
-#: includes/patterns.php:106
-msgid "Racing Championship Tables"
-msgstr ""
-
-#: includes/patterns.php:107
-msgid "Points and wins of the drivers and of the teams."
-msgstr ""
-
-#: includes/patterns.php:108
-#: includes/results.php:305
+#: includes/patterns.php:95
+#: includes/results.php:367
+#: includes/results.php:510
 #: includes/variations.php:27
-#: assets/editor.js:67
-#: assets/editor.js:607
 msgid "Driver"
 msgstr ""
 
-#: includes/patterns.php:109
+#: includes/patterns.php:96
 msgid "Teams"
 msgstr ""
 
-#: includes/results.php:205
+#: includes/patterns.php:107
+msgid "Racing"
+msgstr ""
+
+#: includes/patterns.php:111
+msgid "Race Coverage"
+msgstr ""
+
+#: includes/patterns.php:111
+msgid "The story of a circuit race, its results and qualifying, and a live blog."
+msgstr ""
+
+#: includes/patterns.php:112
+msgid "Endurance Race Coverage"
+msgstr ""
+
+#: includes/patterns.php:112
+msgid "A race with classes: the story, a ranking for each class and a live blog."
+msgstr ""
+
+#: includes/patterns.php:113
+msgid "Rally Coverage"
+msgstr ""
+
+#: includes/patterns.php:113
+msgid "The overall classification, the last stage and a live blog."
+msgstr ""
+
+#: includes/patterns.php:114
+msgid "Racing Championship Tables"
+msgstr ""
+
+#: includes/patterns.php:114
+msgid "Points and wins of the drivers and of the teams."
+msgstr ""
+
+#: includes/results.php:246
 msgid "No places gained or lost"
 msgstr ""
 
 #. translators: %s: number of places.
-#: includes/results.php:210
+#: includes/results.php:251
 #, php-format
 msgid "Gained %s place"
 msgid_plural "Gained %s places"
@@ -372,7 +421,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of places.
-#: includes/results.php:215
+#: includes/results.php:256
 #, php-format
 msgid "Lost %s place"
 msgid_plural "Lost %s places"
@@ -380,242 +429,300 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of laps.
-#: includes/results.php:253
+#: includes/results.php:295
 #, php-format
 msgid "%s lap"
 msgid_plural "%s laps"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/results.php:303
-#: assets/editor.js:105
+#: includes/results.php:365
+#: assets/editor.js:160
 msgid "Position"
 msgstr ""
 
-#: includes/results.php:349
+#: includes/results.php:421
 msgid "fastest lap"
 msgstr ""
 
-#: includes/results.php:378
-#: assets/editor.js:540
+#: includes/results.php:451
+#: assets/editor.js:896
 msgid "Results"
 msgstr ""
 
-#: includes/sport.php:26
+#: includes/sport.php:31
 #: includes/variations.php:28
 msgctxt "rounds"
 msgid "R"
 msgstr ""
 
-#: includes/sport.php:27
+#: includes/sport.php:32
 #: includes/variations.php:29
 msgid "Rounds"
 msgstr ""
 
-#: includes/sport.php:31
+#: includes/sport.php:36
 msgctxt "races won"
 msgid "Wins"
 msgstr ""
 
-#: includes/sport.php:32
+#: includes/sport.php:37
 msgid "Wins"
 msgstr ""
 
-#: includes/sport.php:36
+#: includes/sport.php:41
 msgctxt "podiums"
 msgid "Pod"
 msgstr ""
 
-#: includes/sport.php:37
+#: includes/sport.php:42
 msgid "Podiums"
 msgstr ""
 
-#: includes/sport.php:41
+#: includes/sport.php:46
 msgctxt "dropped points"
 msgid "Drop"
 msgstr ""
 
-#: includes/sport.php:42
+#: includes/sport.php:47
 msgid "Dropped points"
 msgstr ""
 
-#: includes/sport.php:47
+#: includes/sport.php:52
 msgid "Points"
 msgstr ""
 
-#: includes/variations.php:57
+#: includes/variations.php:59
 msgid "Co-driver"
 msgstr ""
 
-#: includes/variations.php:70
+#: includes/variations.php:72
 msgid "racing"
 msgstr ""
 
-#: includes/variations.php:70
+#: includes/variations.php:72
 msgid "motorsport"
 msgstr ""
 
-#: includes/variations.php:72
+#: includes/variations.php:74
 msgid "Racing Live Blog"
 msgstr ""
 
-#: includes/variations.php:73
+#: includes/variations.php:75
 msgid "Racing Timeline"
 msgstr ""
 
-#: includes/variations.php:74
+#: includes/variations.php:76
 msgid "Racing Standings"
 msgstr ""
 
-#: includes/variations.php:89
-#: assets/editor.js:114
+#: includes/variations.php:91
+#: assets/editor.js:169
 msgid "Race Results"
 msgstr ""
 
-#: includes/variations.php:89
+#: includes/variations.php:91
 msgid "Display who finished where, with gaps and points."
 msgstr ""
 
-#: includes/variations.php:90
+#: includes/variations.php:92
 msgid "Qualifying Results"
 msgstr ""
 
-#: includes/variations.php:90
+#: includes/variations.php:92
 msgid "Display the times of a qualifying session and its parts."
 msgstr ""
 
-#: includes/variations.php:91
+#: includes/variations.php:93
 msgid "Endurance Results"
 msgstr ""
 
-#: includes/variations.php:91
+#: includes/variations.php:93
 msgid "Display a race with a ranking for each class."
 msgstr ""
 
-#: includes/variations.php:92
+#: includes/variations.php:94
 msgid "Rally Results"
 msgstr ""
 
-#: includes/variations.php:92
+#: includes/variations.php:94
 msgid "Display the times of a stage or of the whole rally."
 msgstr ""
 
-#: assets/editor.js:115
+#: assets/editor.js:170
 msgid "Paste a table with its headings from a spreadsheet or a web page, or start with an empty one."
 msgstr ""
 
-#: assets/editor.js:132
+#: assets/editor.js:187
 msgid "Paste results here"
 msgstr ""
 
-#: assets/editor.js:142
-msgid "Number of entries"
+#: assets/editor.js:197
+msgid "Number of rows"
 msgstr ""
 
-#: assets/editor.js:153
+#: assets/editor.js:208
 msgid "Create Table"
 msgstr ""
 
-#. translators: %d: number of rows.
-#: assets/editor.js:220
+#: assets/editor.js:360
+msgid "Change source"
+msgstr ""
+
+#: assets/editor.js:362
+msgid "Entered manually"
+msgstr ""
+
+#. translators: %d: which live blog in the post.
+#: assets/editor.js:369
 #, js-format
-msgid "%d entry pasted."
-msgid_plural "%d entries pasted."
+msgid "Live blog %d"
+msgstr ""
+
+#: assets/editor.js:372
+msgid "Live blog"
+msgstr ""
+
+#: assets/editor.js:405
+msgid "These results follow the live blog. Fill in the grid or the running order. Once the live blog has started, its entries change them."
+msgstr ""
+
+#: assets/editor.js:411
+msgid "Save the post, and these results follow the live blog."
+msgstr ""
+
+#: assets/editor.js:416
+msgid "The results have changed since you started, by an entry or by someone else."
+msgstr ""
+
+#: assets/editor.js:421
+msgid "Keep Mine"
+msgstr ""
+
+#: assets/editor.js:422
+msgid "Use Theirs"
+msgstr ""
+
+#: assets/editor.js:425
+msgid "Readers do not see your changes yet. You do not have to save the post."
+msgstr ""
+
+#: assets/editor.js:430
+msgid "Update Results"
+msgstr ""
+
+#: assets/editor.js:431
+msgid "Discard Changes"
+msgstr ""
+
+#: assets/editor.js:434
+msgid "These results follow the live blog. You can also change them here, or paste a new running order."
+msgstr ""
+
+#: assets/editor.js:501
+msgid "Results updated."
+msgstr ""
+
+#. translators: %d: number of rows.
+#: assets/editor.js:550
+#, js-format
+msgid "%d row pasted."
+msgid_plural "%d rows pasted."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: headings of a table, such as "Speed, Tires".
-#: assets/editor.js:234
+#: assets/editor.js:564
 #, js-format
 msgid "Left out: %s."
 msgstr ""
 
-#: assets/editor.js:243
+#: assets/editor.js:573
 msgid "It is not clear what the columns are. Add a row of headings, such as Pos, Driver, Team and Time, and paste again."
 msgstr ""
 
 #. translators: %d: number of a row.
-#: assets/editor.js:316
+#: assets/editor.js:651
 #, js-format
 msgid "Moved to row %d."
 msgstr ""
 
-#: assets/editor.js:383
+#: assets/editor.js:728
 msgid "Edit table"
 msgstr ""
 
-#: assets/editor.js:387
+#: assets/editor.js:732
 msgid "Insert row before"
 msgstr ""
 
-#: assets/editor.js:391
+#: assets/editor.js:736
 msgid "Insert row after"
 msgstr ""
 
-#: assets/editor.js:397
+#: assets/editor.js:742
 msgid "Move row up"
 msgstr ""
 
-#: assets/editor.js:402
+#: assets/editor.js:747
 msgid "Move row down"
 msgstr ""
 
-#: assets/editor.js:409
+#: assets/editor.js:754
 msgid "Delete row"
 msgstr ""
 
-#: assets/editor.js:417
+#: assets/editor.js:762
 msgid "Change status"
 msgstr ""
 
-#: assets/editor.js:419
+#: assets/editor.js:764
 msgid "Finished"
 msgstr ""
 
-#: assets/editor.js:439
+#: assets/editor.js:786
 msgid "Preview"
 msgstr ""
 
-#: assets/editor.js:449
+#: assets/editor.js:796
 msgid "Columns"
 msgstr ""
 
-#: assets/editor.js:463
+#: assets/editor.js:810
 msgid "Counted from the grid. Type +2, -1 or 0 to say something else."
 msgstr ""
 
-#: assets/editor.js:473
+#: assets/editor.js:820
 msgid "Classes"
 msgstr ""
 
-#: assets/editor.js:475
+#: assets/editor.js:822
 msgid "Rank each class by itself"
 msgstr ""
 
-#: assets/editor.js:476
+#: assets/editor.js:823
 msgid "Divides the table by class, with a position in each one."
 msgstr ""
 
-#: assets/editor.js:539
+#: assets/editor.js:895
 msgid "Title"
 msgstr ""
 
-#: assets/editor.js:550
+#: assets/editor.js:906
 msgid "Note"
 msgstr ""
 
-#: assets/editor.js:551
+#: assets/editor.js:907
 msgid "What these results are, such as After stage 4"
 msgstr ""
 
 #. translators: %s: heading, such as Team.
-#: assets/editor.js:601
+#: assets/editor.js:957
 #, js-format
 msgid "Heading: %s"
 msgstr ""
 
 #. translators: 1: heading, such as Team, 2: number of a row.
-#: assets/editor.js:659
+#: assets/editor.js:1014
 #, js-format
 msgid "%1$s, row %2$d"
 msgstr ""

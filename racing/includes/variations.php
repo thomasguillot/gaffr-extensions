@@ -46,6 +46,8 @@ function gaffr_racing_results_attributes() {
 		),
 		'qualifying' => array(
 			'columns' => array( 'team', 'part1', 'part2', 'part3', 'time' ),
+			// It is over when the race is live.
+			'source'  => 'manual',
 		),
 		'endurance'  => array(
 			'columns'      => array( 'number', 'crew', 'class', 'car', 'laps', 'gap', 'pits' ),

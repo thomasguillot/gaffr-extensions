@@ -62,9 +62,11 @@ function gaffr_racing_demo_results( $variation, $attributes ) {
  * @param string  $slug    Slug.
  * @param string  $excerpt Excerpt.
  * @param string  $content Blocks before the live blog.
- * @param array[] $entries Minute, kind, text and whether it is a key event, oldest first.
+ * @param array[] $entries Minute, kind, text, whether it is a key event, driver and value,
+ *                         oldest first. Or only rows, for a new running order.
+ * @param string  $status  Status of the live blog.
  */
-function gaffr_racing_demo_post( $title, $slug, $excerpt, $content, $entries = array() ) {
+function gaffr_racing_demo_post( $title, $slug, $excerpt, $content, $entries = array(), $status = 'ended' ) {
 	$liveblog = substr( md5( $slug ), 0, 20 );
 	if ( $entries ) {
 		$attributes = array(
@@ -93,7 +95,24 @@ function gaffr_racing_demo_post( $title, $slug, $excerpt, $content, $entries = a
 			WP_CLI::error( $response->as_error()->get_error_message() );
 		}
 	};
-	foreach ( $entries as list( $minute, $kind, $text, $is_key ) ) {
+	// Entries before the last running order are from before it.
+	$last = max( array_merge( array( -1 ), array_keys( array_filter( $entries, static fn( $entry ) => isset( $entry['rows'] ) ) ) ) );
+	foreach ( $entries as $index => $entry ) {
+		if ( isset( $entry['rows'] ) ) {
+			$send(
+				'PUT',
+				'',
+				array(
+					'follower' => array(
+						'name'       => 'gaffr-racing/results',
+						'attributes' => $entry,
+					),
+				)
+			);
+			continue;
+		}
+		list( $minute, $kind, $text, $is_key ) = $entry;
+
 		$send(
 			'POST',
 			'/entries',
@@ -102,18 +121,20 @@ function gaffr_racing_demo_post( $title, $slug, $excerpt, $content, $entries = a
 				'kind'    => $kind ? 'racing-' . $kind : '',
 				'content' => $text,
 				'pinned'  => $is_key,
-			)
+				'player'  => $entry[4] ?? '',
+				'value'   => $entry[5] ?? '',
+			) + ( $index < $last ? array( 'date' => time() - ( $last - $index ) * 2 * MINUTE_IN_SECONDS ) : array() )
 		);
 	}
 	if ( $entries ) {
-		$send( 'PUT', '', array( 'status' => 'ended' ) );
+		$send( 'PUT', '', array( 'status' => $status ) );
 	}
 	WP_CLI::log( get_permalink( $post ) );
 }
 
 gaffr_racing_demo_post(
 	'Varnholt wins at Thornmere from third on the grid',
-	'racing-circuit',
+	'racing-report',
 	'A late move at turn 4 decides the sixth round of the Corvane Series.',
 	gaffr_racing_demo_results(
 		'race',
@@ -140,6 +161,35 @@ gaffr_racing_demo_post(
 			),
 		)
 	)
+);
+
+gaffr_racing_demo_post(
+	'Live: Varnholt and Achterra fight for the lead at Thornmere',
+	'racing-circuit',
+	'The sixth round of the Corvane Series, 52 laps, as it happens.',
+	gaffr_racing_demo_results(
+		'race',
+		array(
+			'caption' => 'Thornmere 200',
+			'note'    => 'Round 6 of the Corvane Series, 52 laps',
+			'columns' => array( 'change', 'number', 'team', 'grid', 'gap', 'pits', 'best' ),
+			'rows'    => gaffr_racing_demo_rows(
+				'number name team grid',
+				'
+8 |Tobin Achterra |Brindlecott|1
+14|Priya Caldesh  |Pellworth  |2
+27|Ilse Varnholt  |Quillgate  |3
+44|Rafe Ondaro    |Varrick    |4
+31|Lucia Marrable |Quillgate  |5
+77|Anneke Torvill |Sunderly   |6
+2 |Edda Rourke    |Brindlecott|7
+19|Mika Solvane   |Varrick    |8
+5 |Joren Veik     |Pellworth  |9
+10|Cato Immerling |Halvorne   |10
+'
+			),
+		)
+	)
 	. gaffr_racing_demo_results(
 		'qualifying',
 		array(
@@ -162,18 +212,37 @@ dnq|Wren Ashgrove|Halvorne |1:29.774|        |
 	),
 	array(
 		array( '', 'weather', 'Dry and 24 degrees at Thornmere, with rain expected after three o’clock.', false ),
-		array( 'Lap 1', 'start', 'Lights out. Achterra holds the lead into the first turn, and Varnholt passes Caldesh around the outside.', true ),
+		array( 'Lap 1', 'start', 'Lights out. Achterra holds the lead into the first turn.', true ),
+		array( 'Lap 1', 'overtake', 'Varnholt passes Caldesh around the outside.', false, 'Ilse Varnholt', '2' ),
 		array( 'Lap 12', 'boost', 'Ondaro uses his first power boost and closes to within a second of Caldesh.', false ),
-		array( 'Lap 19', 'pit-stop', 'Varnholt stops first, for hard tires. 2.4 seconds.', false ),
+		array( 'Lap 19', 'pit-stop', 'Varnholt stops first, for hard tires. 2.4 seconds.', false, 'Ilse Varnholt' ),
 		array( 'Lap 23', 'incident', 'Torvill and Rourke touch at the hairpin. Torvill is in the barrier and says that she is fine.', false ),
 		array( 'Lap 23', 'safety-car', 'The safety car is out while the barrier is repaired.', true ),
+		array( 'Lap 24', 'retirement', '', false, 'Anneke Torvill', 'Collision' ),
 		array( 'Lap 27', 'green-flag', 'Racing again, with Achterra ahead of Varnholt and Caldesh.', false ),
 		array( 'Lap 34', 'penalty', 'Five seconds for Ondaro, for speeding in the pit lane.', false ),
-		array( 'Lap 41', 'overtake', 'Varnholt is through! She brakes later than Achterra into turn 4 and leads the race.', true ),
-		array( 'Lap 48', 'fastest-lap', 'Varnholt again: 1:22.904.', false ),
-		array( 'Lap 49', 'retirement', 'Brandvane stops with a broken clutch, three laps from the end.', false ),
-		array( 'Lap 52', 'finish', 'Varnholt wins by 2.114 seconds, from third on the grid.', true ),
-	)
+		array( 'Lap 41', 'overtake', 'Varnholt is through! She brakes later than Achterra into turn 4 and leads the race.', true, 'Ilse Varnholt', '1' ),
+		array(
+			'rows' => gaffr_racing_demo_rows(
+				'state number name team grid gap pits best time',
+				'
+|27|Ilse Varnholt  |Quillgate  |3 |      |2|1:23.310|
+|8 |Tobin Achterra |Brindlecott|1 |+0.8  |2|1:23.118|
+|14|Priya Caldesh  |Pellworth  |2 |+7.4  |2|1:23.342|
+|5 |Joren Veik     |Pellworth  |9 |+7.9  |1|1:23.977|
+|31|Lucia Marrable |Quillgate  |5 |+22.6 |2|1:23.401|
+|44|Rafe Ondaro    |Varrick    |4 |+30.2 |2|1:23.226|
+|19|Mika Solvane   |Varrick    |8 |+41.7 |2|1:24.510|
+|2 |Edda Rourke    |Brindlecott|7 |+55.0 |2|1:24.638|
+|10|Cato Immerling |Halvorne   |10|+1 lap|2|1:24.920|
+dnf|77|Anneke Torvill|Sunderly |6 |      |1|1:24.733|Collision
+'
+			),
+		),
+		array( 'Lap 45', 'overtake', 'Veik has fresher tires and takes third from his teammate.', true, 'Joren Veik', '3' ),
+		array( 'Lap 48', 'fastest-lap', 'Varnholt pulls away.', false, 'Ilse Varnholt', '1:22.904' ),
+	),
+	'live'
 );
 
 gaffr_racing_demo_post(
@@ -263,14 +332,14 @@ $gaffr_racing_drivers                  = array(
 	'caption'      => 'Corvane Series, drivers',
 	'showMovement' => true,
 	'rows'         => gaffr_racing_demo_rows(
-		'team played racing-wins racing-podiums racing-dropped points movement',
+		'team racing-team played racing-wins racing-podiums racing-dropped points movement',
 		'
-Ilse Varnholt |6|3|5|4|118|+1
-Tobin Achterra|6|2|4|6|112|-1
-Priya Caldesh |6|1|3|0|87|0
-Joren Veik    |6|0|2|1|61|+2
-Rafe Ondaro   |6|0|2|2|58|-1
-Lucia Marrable|6|0|1|0|49|-1
+Ilse Varnholt |Quillgate  |6|3|5|4|118|+1
+Tobin Achterra|Brindlecott|6|2|4|6|112|-1
+Priya Caldesh |Pellworth  |6|1|3|0|87|0
+Joren Veik    |Pellworth  |6|0|2|1|61|+2
+Rafe Ondaro   |Varrick    |6|0|2|2|58|-1
+Lucia Marrable|Quillgate  |6|0|1|0|49|-1
 '
 	),
 ) + gaffr_racing_attributes( 'gaffr/standings' );
@@ -287,7 +356,9 @@ Varrick    |6|0|2|79
 '
 	),
 ) + gaffr_racing_attributes( 'gaffr/standings' );
-$gaffr_racing_teams['labels']['team']  = 'Team';
+$gaffr_racing_teams['hiddenColumns'][] = 'racing-team';
+
+$gaffr_racing_teams['labels']['team'] = 'Team';
 
 gaffr_racing_demo_post(
 	'The Corvane Series after six rounds',

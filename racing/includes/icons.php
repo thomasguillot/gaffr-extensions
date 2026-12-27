@@ -26,6 +26,7 @@ function gaffr_racing_icons( $icons ) {
 	$icons['racing-green-flag']  = sprintf( $flag, ' fill="#1f9d45"' );
 	$icons['racing-yellow-flag'] = sprintf( $flag, ' class="gaffr-icon__fill" fill="#f5c400"' );
 	$icons['racing-red-flag']    = sprintf( $flag, ' class="gaffr-icon__red" fill="#c8102e"' );
+	$icons['racing-black-flag']  = sprintf( $flag, ' fill="currentColor"' );
 	$icons['racing-finish']      = sprintf( $flag, ' fill="none"' ) . '<path d="M7.5 6h3.5v3.5H7.5zM14.5 6h3v3.5h-3zM11 9.5h3.5V13H11z"/>';
 	$icons['racing-penalty']     = sprintf( $flag, ' fill="none"' ) . '<path d="M6.75 13.75V5.25h11.5z"/>';
 	$icons['racing-safety-car']  = sprintf( $line, 'M4.75 16.25v-3.5l2.5-.75 1.5-3.25h6.5l1.5 3.25 2.5.75v3.5zM10 5.75h4' ) . '<circle cx="8.25" cy="16.5" r="1.75"/><circle cx="15.75" cy="16.5" r="1.75"/>';

@@ -302,6 +302,27 @@ class Gaffr_Racing_Results_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * In a table with gaps and no times, the reason of a car that is out has a place, also
+	 * when no car has a gap.
+	 */
+	public function test_reason_without_a_time_column() {
+		$rows = $this->get_rows(
+			array(
+				'columns' => array( 'gap' ),
+				'rows'    => array(
+					array( 'name' => 'Varnholt' ),
+					array(
+						'name'  => 'Torvill',
+						'state' => 'dnf',
+						'time'  => 'Gearbox',
+					),
+				),
+			)
+		);
+		$this->assertSame( 'DNF~Did not finish|Torvill|Gearbox', $rows[2] );
+	}
+
+	/**
 	 * What an author saves has HTML entities, and shows the same.
 	 */
 	public function test_text_of_an_author() {

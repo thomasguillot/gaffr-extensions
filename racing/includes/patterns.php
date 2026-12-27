@@ -25,10 +25,11 @@ function gaffr_racing_block( $name, $attributes ) {
  *
  * @param string $variation Name of the variation.
  * @param string $caption   Title.
+ * @param bool   $is_typed  Whether it never follows the live blog.
  * @return string
  */
-function gaffr_racing_results_block( $variation, $caption ) {
-	return gaffr_racing_block( 'gaffr-racing/results', array( 'caption' => $caption ) + gaffr_racing_results_attributes()[ $variation ] );
+function gaffr_racing_results_block( $variation, $caption, $is_typed = false ) {
+	return gaffr_racing_block( 'gaffr-racing/results', array( 'caption' => $caption ) + ( $is_typed ? array( 'source' => 'manual' ) : array() ) + gaffr_racing_results_attributes()[ $variation ] );
 }
 
 /**
@@ -54,13 +55,17 @@ function gaffr_racing_paragraph( $placeholder ) {
 /**
  * Get the markup of a table for a championship.
  *
- * @param string $caption Title.
- * @param string $name    Heading of the first column.
+ * @param string $caption  Title.
+ * @param string $name     Heading of the first column.
+ * @param bool   $is_teams Whether it is about teams, which need no column for the team.
  * @return string
  */
-function gaffr_racing_standings( $caption, $name ) {
+function gaffr_racing_standings( $caption, $name, $is_teams = false ) {
 	$attributes                   = array( 'caption' => $caption ) + gaffr_racing_attributes( 'gaffr/standings' );
 	$attributes['labels']['team'] = $name;
+	if ( $is_teams ) {
+		$attributes['hiddenColumns'][] = 'racing-team';
+	}
 	return gaffr_racing_block( 'gaffr/standings', $attributes );
 }
 
@@ -84,11 +89,11 @@ function gaffr_racing_pattern_contents() {
 			. $liveblog,
 		'rally'        => gaffr_racing_paragraph( __( 'Who leads, and by how much?', 'gaffr-racing' ) )
 			. gaffr_racing_results_block( 'rally', __( 'Overall classification', 'gaffr-racing' ) )
-			. gaffr_racing_results_block( 'rally', __( 'Stage times', 'gaffr-racing' ) )
+			. gaffr_racing_results_block( 'rally', __( 'Stage times', 'gaffr-racing' ), true )
 			. gaffr_racing_heading( __( 'Stage by stage', 'gaffr-racing' ) )
 			. $liveblog,
 		'championship' => gaffr_racing_standings( __( 'Drivers', 'gaffr-racing' ), __( 'Driver', 'gaffr-racing' ) )
-			. gaffr_racing_standings( __( 'Teams', 'gaffr-racing' ), __( 'Team', 'gaffr-racing' ) ),
+			. gaffr_racing_standings( __( 'Teams', 'gaffr-racing' ), __( 'Team', 'gaffr-racing' ), true ),
 	);
 }
 

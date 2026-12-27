@@ -53,6 +53,20 @@
 	const ServerSideRender =
 		wp.serverSideRender.ServerSideRender ?? wp.serverSideRender;
 
+	const { useFollower } = window.gaffr;
+
+	const NAME_OF_BLOCK = 'gaffr-racing/results';
+
+	// What an editor can change without saving the post. See includes/follow.php.
+	const FIELDS = [
+		'caption',
+		'note',
+		'rows',
+		'columns',
+		'labels',
+		'groupByClass',
+	];
+
 	const TEXT = [ 'crew', 'class', 'team', 'car', 'penalty' ];
 
 	const icon = ( d ) =>
@@ -73,6 +87,9 @@
 	const tableIcon = icon(
 		'M4.75 6A1.25 1.25 0 0 1 6 4.75h12A1.25 1.25 0 0 1 19.25 6v12A1.25 1.25 0 0 1 18 19.25H6A1.25 1.25 0 0 1 4.75 18zM5 9.5h14M5 14.25h14M10 9.5v9.75'
 	);
+	const sourceIcon = icon(
+		'M11 7h9M4 12.5h16M4 17.5h10M4.75 7a1.75 1.75 0 1 0 3.5 0 1.75 1.75 0 1 0-3.5 0Z'
+	);
 	const stateIcon = icon(
 		'M6.87 6.87 17.13 17.13M4.75 12a7.25 7.25 0 1 0 14.5 0 7.25 7.25 0 1 0-14.5 0Z'
 	);
@@ -85,6 +102,22 @@
 
 	const getLabel = ( attributes, key ) =>
 		toText( decode( attributes.labels?.[ key ] ) ) || HEADINGS[ key ];
+
+	const pick = ( attributes ) =>
+		Object.fromEntries( FIELDS.map( ( key ) => [ key, attributes[ key ] ] ) );
+
+	// PHP writes an empty object as a list.
+	const readFields = ( fields ) => ( {
+		...fields,
+		rows: ( fields.rows ?? [] ).map( ( row ) => ( { ...row } ) ),
+		labels: { ...fields.labels },
+	} );
+
+	const hasSameTable = ( first, second ) =>
+		[ 'rows', 'columns', 'groupByClass' ].every(
+			( key ) =>
+				JSON.stringify( first[ key ] ) === JSON.stringify( second[ key ] )
+		);
 
 	const getOn = ( { columns } ) =>
 		Object.keys( LABELS ).filter( ( key ) => columns.includes( key ) );
@@ -161,7 +194,7 @@
 					type: 'number',
 					min: 1,
 					max: 200,
-					label: __( 'Number of entries', 'gaffr-racing' ),
+					label: __( 'Number of rows', 'gaffr-racing' ),
 					value: count,
 					onChange: setCount,
 				} ),
@@ -178,11 +211,247 @@
 		);
 	}
 
-	function Edit( { attributes, setAttributes, isSelected } ) {
+	/**
+	 * Keeps what is changed in a table that follows a live blog until it is published.
+	 *
+	 * Without a live blog, and until it has started, changes go into the post.
+	 *
+	 * @param {Object} props Props of the block.
+	 * @return {Object} `attributes` that show now, `set( next )` to change some, `startStep()`
+	 *                  for undo, and what the bar above the table needs.
+	 */
+	function useResults( { attributes: saved, setAttributes, clientId, context } ) {
+		const {
+			__unstableMarkLastChangeAsPersistent: endUndoStep,
+			__unstableMarkNextChangeAsNotPersistent: joinUndoStep,
+		} = useDispatch( blockEditorStore );
+		const latest = useRef();
+		latest.current = saved;
+		const isNewStep = useRef( true );
+		const [ draft, setDraft ] = useState( null );
+
+		const follower = useFollower( {
+			name: NAME_OF_BLOCK,
+			clientId,
+			postId: context.postId,
+			attributes: saved,
+			keep: ( fields ) => {
+				const kept = readFields( fields );
+				const before = pick( latest.current );
+				joinUndoStep();
+				setAttributes( kept );
+				return () => {
+					if ( hasSameTable( latest.current, kept ) ) {
+						joinUndoStep();
+						setAttributes( before );
+					}
+				};
+			},
+		} );
+		const { state, status } = follower;
+		const current = state && readFields( state.attributes );
+		const before = state && readFields( state.before );
+		const isLive =
+			!! state &&
+			( status !== 'not-started' ||
+				state.isUpdated ||
+				! hasSameTable( current, before ) );
+		// Typed before the start, and not saved with the post since.
+		const isUnsaved =
+			isLive && ! state.isUpdated && ! hasSameTable( saved, before );
+		const changes = isLive
+			? draft ??
+			  ( isUnsaved
+					? { fields: pick( saved ), version: state.version, past: [] }
+					: null )
+			: null;
+		const attributes = {
+			...saved,
+			...( changes ? changes.fields : isLive && current ),
+		};
+
+		const set = ( next ) => {
+			const startsStep = isNewStep.current;
+			isNewStep.current = false;
+			if ( ! isLive ) {
+				if ( startsStep ) {
+					endUndoStep();
+				}
+				setAttributes( next );
+				return;
+			}
+			const from = changes ?? {
+				fields: current,
+				version: state.version,
+				past: [],
+			};
+			setDraft( {
+				...from,
+				fields: { ...from.fields, ...next },
+				past:
+					startsStep || ! changes
+						? [ ...from.past, changes ? from.fields : null ]
+						: from.past,
+			} );
+		};
+		const undo = () => {
+			const fields = changes.past.at( -1 );
+			isNewStep.current = true;
+			setDraft(
+				fields ? { ...changes, fields, past: changes.past.slice( 0, -1 ) } : null
+			);
+		};
+
+		return {
+			...follower,
+			attributes,
+			set,
+			startStep: () => {
+				isNewStep.current = true;
+			},
+			isFollowing: !! follower.liveblogId,
+			isLive,
+			hasChanges: !! changes,
+			isOutdated: !! changes && changes.version !== state.version,
+			canUndo: !! changes?.past.length,
+			undo,
+			discard: () => {
+				setDraft( null );
+				if ( isUnsaved ) {
+					setAttributes( before );
+				}
+			},
+			update: async ( isForced ) => {
+				const failure = await follower.publish(
+					changes.fields,
+					isForced ? null : changes.version
+				);
+				if ( ! failure ) {
+					setDraft( null );
+				}
+				return failure;
+			},
+			choose: ( id ) => {
+				if ( ! id ) {
+					// The table keeps what it shows, now in the post.
+					setAttributes( pick( attributes ) );
+					setDraft( null );
+				}
+				follower.follow( id );
+			},
+		};
+	}
+
+	function SourceMenu( { liveblogs, liveblogId, choose } ) {
+		if ( ! liveblogs.length ) {
+			return null;
+		}
+		const getChoice = ( id, title ) => ( {
+			title,
+			role: 'menuitemradio',
+			isActive: liveblogId === id,
+			onClick: () => liveblogId !== id && choose( id ),
+		} );
+		return el(
+			ToolbarGroup,
+			null,
+			el( ToolbarDropdownMenu, {
+				icon: sourceIcon,
+				label: __( 'Change source', 'gaffr-racing' ),
+				controls: [
+					getChoice( '', __( 'Entered manually', 'gaffr-racing' ) ),
+					...liveblogs.map( ( id, index ) =>
+						getChoice(
+							id,
+							liveblogs.length > 1
+								? sprintf(
+										/* translators: %d: which live blog in the post. */
+										__( 'Live blog %d', 'gaffr-racing' ),
+										index + 1
+								  )
+								: __( 'Live blog', 'gaffr-racing' )
+						)
+					),
+				],
+			} )
+		);
+	}
+
+	/**
+	 * Says that the table follows a live blog, and publishes changes to it.
+	 *
+	 * @param {Object}   props
+	 * @param {Object}   props.results See useResults().
+	 * @param {Function} props.onSave  Publishes. Gets whether to overwrite newer changes.
+	 */
+	function LiveBar( { results, onSave } ) {
+		const { hasChanges, isLive, isOutdated, isPublishing, state } = results;
+		if ( ! results.isFollowing || ( ! state && ! results.status ) ) {
+			return null;
+		}
+		const getButton = ( text, onClick, variant ) =>
+			el(
+				Button,
+				{
+					__next40pxDefaultSize: true,
+					variant,
+					isBusy: isPublishing,
+					disabled: isPublishing,
+					accessibleWhenDisabled: true,
+					onClick,
+				},
+				text
+			);
+		let text = __(
+			'These results follow the live blog. Fill in the grid or the running order. Once the live blog has started, its entries change them.',
+			'gaffr-racing'
+		);
+		let buttons = [];
+		if ( ! state ) {
+			text = __(
+				'Save the post, and these results follow the live blog.',
+				'gaffr-racing'
+			);
+		} else if ( isOutdated ) {
+			text = __(
+				'The results have changed since you started, by an entry or by someone else.',
+				'gaffr-racing'
+			);
+			buttons = [
+				getButton( __( 'Keep Mine', 'gaffr-racing' ), () => onSave( true ), 'primary' ),
+				getButton( __( 'Use Theirs', 'gaffr-racing' ), results.discard, 'tertiary' ),
+			];
+		} else if ( hasChanges ) {
+			text = __(
+				'Readers do not see your changes yet. You do not have to save the post.',
+				'gaffr-racing'
+			);
+			buttons = [
+				getButton( __( 'Update Results', 'gaffr-racing' ), () => onSave( false ), 'primary' ),
+				getButton( __( 'Discard Changes', 'gaffr-racing' ), results.discard, 'tertiary' ),
+			];
+		} else if ( isLive ) {
+			text = __(
+				'These results follow the live blog. You can also change them here, or paste a new running order.',
+				'gaffr-racing'
+			);
+		}
+		return el(
+			'div',
+			{ className: 'gaffr-racing-results__bar' },
+			el( 'p', null, text ),
+			results.error && el( 'p', null, results.error ),
+			buttons.length > 0 &&
+				el( 'div', { className: 'gaffr-racing-results__buttons' }, ...buttons )
+		);
+	}
+
+	function Edit( props ) {
+		const { isSelected } = props;
+		const results = useResults( props );
+		const { attributes, set, startStep } = results;
 		const { caption, columns, groupByClass, labels, note, rows } = attributes;
 		const { createNotice } = useDispatch( noticesStore );
-		const { __unstableMarkLastChangeAsPersistent: endUndoStep } =
-			useDispatch( blockEditorStore );
 		const isInPreview = useSelect(
 			( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
 			[]
@@ -191,23 +460,12 @@
 		const [ active, setActive ] = useState( 0 );
 		const node = useRef();
 		const nextCell = useRef( null );
-		const isNewStep = useRef( true );
 		const current = Math.min( active, rows.length - 1 );
 		const keys = getKeys( attributes );
 		const positions = getPositions( rows, groupByClass );
 
 		// The editor joins changes of the same attributes into one step of undo, and here all
 		// cells are in one attribute. So a cell and a change of the rows start a new step.
-		const startStep = () => {
-			isNewStep.current = true;
-		};
-		const set = ( next ) => {
-			if ( isNewStep.current ) {
-				endUndoStep();
-				isNewStep.current = false;
-			}
-			setAttributes( next );
-		};
 		const change = ( next ) =>
 			set( {
 				...next,
@@ -234,6 +492,34 @@
 				nextCell.current = null;
 			}
 		} );
+
+		const save = async ( isForced ) => {
+			// The button goes away, and the focus would go with it.
+			node.current.focus();
+			const failure = await results.update( isForced );
+			if ( ! failure ) {
+				say( __( 'Results updated.', 'gaffr-racing' ) );
+			} else if ( failure.code !== 'gaffr_follower_changed' ) {
+				say( failure.message, 'error' );
+			}
+		};
+		const onShortcut = ( event ) => {
+			if ( ! results.isLive || ! ( event.metaKey || event.ctrlKey ) ) {
+				return;
+			}
+			const isUndo =
+				event.key.toLowerCase() === 'z' && ! event.shiftKey && results.canUndo;
+			const isSave = event.key === 'Enter' && results.hasChanges;
+			if ( isUndo || isSave ) {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+			if ( isUndo ) {
+				results.undo();
+			} else if ( isSave && ! results.isPublishing ) {
+				save( false );
+			}
+		};
 
 		const say = ( text, type = 'info' ) =>
 			createNotice( type, text, {
@@ -262,8 +548,8 @@
 			const count = sprintf(
 				/* translators: %d: number of rows. */
 				_n(
-					'%d entry pasted.',
-					'%d entries pasted.',
+					'%d row pasted.',
+					'%d rows pasted.',
 					results.rows.length,
 					'gaffr-racing'
 				),
@@ -334,7 +620,11 @@
 		}, [] );
 		const blockProps = useBlockProps( {
 			ref: useMergeRefs( [ node, pasteRef ] ),
+			onKeyDownCapture: onShortcut,
 		} );
+		const bar =
+			! isInPreview && el( LiveBar, { results, onSave: save } );
+		const source = el( SourceMenu, results );
 
 		const insertRow = ( index ) => {
 			const next = [ ...rows ];
@@ -372,7 +662,12 @@
 
 		const onKeyDown = ( event, index, key ) => {
 			const by = { Enter: 1, ArrowDown: 1, ArrowUp: -1 }[ event.key ];
-			if ( ! by || event.nativeEvent.isComposing ) {
+			if (
+				! by ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.nativeEvent.isComposing
+			) {
 				return;
 			}
 			event.preventDefault();
@@ -392,6 +687,8 @@
 			return el(
 				'div',
 				blockProps,
+				el( BlockControls, null, source ),
+				bar,
 				el( NewResults, {
 					onCreate: ( count ) => {
 						change( {
@@ -421,6 +718,7 @@
 		const controls = el(
 			BlockControls,
 			null,
+			source,
 			! isPreview &&
 				el(
 					ToolbarGroup,
@@ -557,8 +855,8 @@
 							.join( ' ' ),
 					},
 					el( ServerSideRender, {
-						block: 'gaffr-racing/results',
-						attributes,
+						block: NAME_OF_BLOCK,
+						attributes: { ...attributes, source: 'manual' },
 						httpMethod: 'POST',
 					} )
 				)
@@ -589,6 +887,7 @@
 			el(
 				'div',
 				blockProps,
+				bar,
 				el( 'input', {
 					className:
 						'gaffr-racing-results__caption gaffr-racing-results__input',
@@ -740,8 +1039,16 @@
 													onKeyDown( event, index, key ),
 												onChange: ( event ) =>
 													change( {
-														rows: replaceRow( index, {
-															...item,
+														// A time that is typed counts again, over an entry.
+														rows: (
+															key === 'best'
+																? rows.map( ( { fastest, ...other } ) => other )
+																: rows
+														).map( ( other, at ) =>
+															at !== index
+																? other
+																: {
+															...other,
 															[ key ]:
 																event.target.value || undefined,
 														} ),
@@ -851,7 +1158,7 @@
 		);
 	}
 
-	registerBlockType( 'gaffr-racing/results', {
+	registerBlockType( NAME_OF_BLOCK, {
 		icon: blockIcon,
 		edit: Edit,
 		save,

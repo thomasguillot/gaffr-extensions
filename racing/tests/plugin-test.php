@@ -27,7 +27,7 @@ class Gaffr_Racing_Plugin_Test extends WP_UnitTestCase {
 			foreach ( token_get_all( file_get_contents( $file ) ) as $token ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.
 				$is_name = is_array( $token ) && in_array( $token[0], array( T_STRING, T_NAME_FULLY_QUALIFIED, T_CONSTANT_ENCAPSED_STRING ), true );
 				$name    = $is_name ? trim( $token[1], '\\\'"' ) : '';
-				if ( preg_match( '/^_?gaffr_(?!racing_)/i', $name ) && ! in_array( $name, array( 'gaffr_icons', 'gaffr_kinds', 'gaffr_sports' ), true ) ) {
+				if ( preg_match( '/^_?gaffr_(?!racing_)/i', $name ) && ! in_array( $name, array( 'gaffr_icons', 'gaffr_kinds', 'gaffr_sports', 'gaffr_followers' ), true ) ) {
 					$private[] = basename( $file ) . ': ' . $name;
 				}
 			}
@@ -93,7 +93,7 @@ class Gaffr_Racing_Plugin_Test extends WP_UnitTestCase {
 			$this->assertStringStartsWith( 'racing-', $slug );
 			$this->assertSame( 'racing', $kind['sport'] );
 			$this->assertArrayHasKey( $kind['icon'], $icons, $slug );
-			$this->assertSame( array( 'label', 'icon', 'sport' ), array_keys( $kind ) );
+			$this->assertSame( array(), array_intersect_key( $kind, array_flip( array( 'team', 'points' ) ) ) );
 		}
 	}
 
@@ -153,7 +153,7 @@ class Gaffr_Racing_Plugin_Test extends WP_UnitTestCase {
 			),
 		) + gaffr_racing_attributes( 'gaffr/standings' );
 		$content    = get_comment_delimited_block_content( 'gaffr/standings', $attributes, '' );
-		$this->assertStringContainsString( 'gaffr-standings__racing-wins', do_blocks( $content ) );
+		$this->assertStringContainsString( '>Wins<', do_blocks( $content ) );
 
 		remove_filter( 'gaffr_sports', 'gaffr_racing_sport' );
 		$without = do_blocks( $content );

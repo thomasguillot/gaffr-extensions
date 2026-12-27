@@ -17,10 +17,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function gaffr_racing_sport( $sports ) {
 	$sports['racing'] = array(
-		// Of the kinds that all sports share, a race has no cards, substitutions or halves.
-		// Gaffr ignores this key until it knows it, and offers them all.
-		'kinds'   => array( 'update' ),
+		// None of the kinds that all sports share: a race has no cards, substitutions or halves.
+		'kinds'   => array(),
 		'columns' => array(
+			'racing-team'    => array(
+				'short'    => __( 'Team', 'gaffr-racing' ),
+				'label'    => __( 'Team', 'gaffr-racing' ),
+				'priority' => 20,
+				'text'     => true,
+			),
 			// A higher number starts a new round, which is how Gaffr knows who has moved.
 			'played'         => array(
 				'short'    => _x( 'R', 'rounds', 'gaffr-racing' ),

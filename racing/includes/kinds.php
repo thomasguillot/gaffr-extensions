@@ -14,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Every slug starts with "racing-", because it is saved with the entries, and every kind
  * has the sport, so that posts about other sports do not offer it. None has a team or
- * points: a race has no two sides, and its result is typed.
+ * points, because a race has no two sides. Those with a subject change the results that
+ * follow the live blog. See includes/follow.php.
  *
  * @param array[] $kinds Kinds, keyed by slug.
  * @return array[]
@@ -35,9 +36,32 @@ function gaffr_racing_kinds( $kinds ) {
 		'racing-red-flag'           => array( __( 'Red flag', 'gaffr-racing' ), 'racing-red-flag' ),
 		'racing-green-flag'         => array( __( 'Green flag', 'gaffr-racing' ), 'racing-green-flag' ),
 		'racing-penalty'            => array( __( 'Penalty', 'gaffr-racing' ), 'racing-penalty' ),
+		'racing-disqualification'   => array( __( 'Disqualified', 'gaffr-racing' ), 'racing-black-flag' ),
 		'racing-retirement'         => array( __( 'Retirement', 'gaffr-racing' ), 'racing-retirement' ),
 		'racing-weather'            => array( __( 'Weather', 'gaffr-racing' ), 'racing-weather' ),
 		'racing-finish'             => array( __( 'Finish', 'gaffr-racing' ), 'racing-finish' ),
+	);
+	$driver = _x( 'Driver or car', 'whom an entry is about', 'gaffr-racing' );
+	$fields = array(
+		'racing-overtake'         => array(
+			'subject'    => $driver,
+			'value'      => __( 'New place', 'gaffr-racing' ),
+			/* translators: %s: place, such as 1. */
+			'value_text' => _x( 'P%s', 'place in a race', 'gaffr-racing' ),
+		),
+		'racing-pit-stop'         => array( 'subject' => $driver ),
+		'racing-fastest-lap'      => array(
+			'subject' => $driver,
+			'value'   => __( 'Lap time', 'gaffr-racing' ),
+		),
+		'racing-retirement'       => array(
+			'subject' => $driver,
+			'value'   => __( 'Reason', 'gaffr-racing' ),
+		),
+		'racing-disqualification' => array(
+			'subject' => $driver,
+			'value'   => __( 'Reason', 'gaffr-racing' ),
+		),
 	);
 	$racing = array();
 	foreach ( $labels as $slug => list( $label, $icon ) ) {
@@ -45,7 +69,7 @@ function gaffr_racing_kinds( $kinds ) {
 			'label' => $label,
 			'icon'  => $icon,
 			'sport' => 'racing',
-		);
+		) + ( $fields[ $slug ] ?? array() );
 	}
 
 	// In the menu, a race comes before the cards and halves that every sport shares.
