@@ -11,6 +11,8 @@ Each folder with a `readme.txt` is a small WordPress plugin that adds a sport to
 | Gaffr Racing, Gaffr Rugby | `gaffr-racing`, `gaffr-rugby` | A plugin: the slug, the main file and the text domain |
 | Type | kind, `racing-pit-stop` | What an entry of a live blog is about |
 | Race Results | `gaffr-racing/results` | The one block of Racing |
+| Competition | `gaffr_competition` in Gaffr, `table` in `gaffr_sports` | A league. Rugby says how it counts: the points, the bonus points and who is first when two are level. Racing has none |
+| Live Scores | `gaffr/live-scores` in Gaffr | The matches of a round of a league |
 
 - Say type to people who write, and kind only for developers.
 - Say extension in docs, and the full name for one of them.
@@ -78,6 +80,7 @@ Rugby has no blueprint. Copy the one of Racing, put `gaffr-rugby` in place of `g
 - **Without Gaffr** the plugin does nothing but say so.
 - **Soccer does not change.** Every kind has its `sport`, so nothing of yours is offered in another post.
 - **Nothing is guessed.** When an entry can mean two things, change nothing, and say why in the editor.
+- **Who may write** is up to Gaffr: who can edit a post writes its live blog, and who can edit the posts of others changes a competition. An extension has no routes of its own.
 - **Security.** Clean what comes in, and escape what goes out. An icon is markup of your own, never text of an editor.
 - **Accessibility.** WCAG 2.2 AA, the same as Gaffr. The browser tests run axe-core.
 - **Text.** Every text can be translated, with the slug of the plugin as text domain.
@@ -89,6 +92,8 @@ These names are saved in posts. Add new ones, and never rename or remove an old 
 - the slugs of sports, kinds, icons and columns
 - the block `gaffr-racing/results`, its attributes, and the keys and states in its rows. [What is saved](racing/README.md#what-is-saved) lists them
 - the names of patterns and variations
+- the anchors of the tabs in the patterns, the same as in Gaffr: `live`, `stats`, `lineups`, `table` and `scores`
+- what the competitions of Rugby save: the options `tries` and `close`, the number `tries`, and the column `rugby-bonus`
 
 When `save()` in `racing/assets/editor.js` changes, add the old one to `deprecated`, or the editor calls old posts invalid.
 
@@ -102,6 +107,7 @@ In one pull request:
 | How it works, or why | Its `README.md` |
 | A text | Its `.pot` file, with the command below |
 | A kind, a column or a pattern | The tests and the demo |
+| How a league of Rugby counts | The matches worked out by hand in `rugby/tests/match-test.php`, and the questions in `rugby/readme.txt` |
 | Something in Rugby | The steps under [Make your own](rugby/README.md#make-your-own), because people copy that folder |
 | A new extension | The table in `README.md`, and everything in [Propose one](README.md#propose-one) |
 | A tool or a command | `README.md`, and this file |
