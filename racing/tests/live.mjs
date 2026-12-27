@@ -52,7 +52,10 @@ async function openReader( url, options = {} ) {
 	const isAnswer = ( response ) => response.url().includes( '/updates' );
 	page.requests = 0;
 	page.on( 'request', ( request ) => {
-		page.requests += request.url().includes( '/updates' ) ? 1 : 0;
+		if ( request.url().includes( '/updates' ) ) {
+			page.requests++;
+			page.lastRequest = Date.now();
+		}
 	} );
 	// After the end there is none.
 	const first = page.waitForResponse( isAnswer, { timeout: 4000 } ).catch( () => {} );
@@ -60,7 +63,11 @@ async function openReader( url, options = {} ) {
 	await first;
 	await page.waitForTimeout( 200 );
 	// What an open page does when it is back online, which saves the wait of a minute.
+	// A page asks at most once in five seconds.
 	page.poll = async () => {
+		await page.waitForTimeout(
+			Math.max( 0, 5200 - ( Date.now() - page.lastRequest ) )
+		);
 		const answer = page.waitForResponse( isAnswer );
 		await page.evaluate( () =>
 			window.dispatchEvent( new window.Event( 'online' ) )
@@ -210,7 +217,7 @@ const circuit = makePost( 'Live test: circuit', [
 			if ( target.textContent ) {
 				window.messages.push( target.textContent );
 			}
-		} ).observe( document.querySelector( '.gaffr-liveblog__announcer' ), {
+		} ).observe( document.querySelector( '#gaffr-announcer' ), {
 			childList: true,
 		} );
 	} );
@@ -796,11 +803,11 @@ const quiet = makePost( 'Live test: quiet laps', [
 	await isPublished();
 	check( 'It works with the keyboard', ( await readLine() ) === 'Lap 43 of 52' );
 	const messages = await reader
-		.locator( '.gaffr-liveblog__announcer' )
+		.locator( '#gaffr-announcer' )
 		.textContent();
 	check( 'A screen reader hears no laps', ! /lap/i.test( messages ), messages );
 	runPHP(
-		`$count = array( array( 43, time() - 115, 0 ) ); foreach ( gaffr_get_entries( ${ quiet.id }, '${ LIVEBLOG }' ) as $entry ) { gaffr_save_entry( ${ quiet.id }, '${ LIVEBLOG }', array( 'date' => time() - 300 ), $entry['id'] ); } update_post_meta( ${ quiet.id }, '_gaffr_liveblog_count_${ LIVEBLOG }', $count ); $result = true;`
+		`$count = array( array( 43, time() - 105, 0 ) ); foreach ( gaffr_get_entries( ${ quiet.id }, '${ LIVEBLOG }' ) as $entry ) { gaffr_save_entry( ${ quiet.id }, '${ LIVEBLOG }', array( 'date' => time() - 300 ), $entry['id'] ); } update_post_meta( ${ quiet.id }, '_gaffr_liveblog_count_${ LIVEBLOG }', $count ); $result = true;`
 	);
 	const before = await readLine();
 	const { requests } = reader;
