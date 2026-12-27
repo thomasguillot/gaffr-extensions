@@ -1,0 +1,138 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr-racing/results",
+	"title": "Race Results",
+	"category": "gaffr",
+	"description": "Display the results of a race, a qualifying session or a rally.",
+	"keywords": [
+		"racing",
+		"classification",
+		"rally"
+	],
+	"textdomain": "gaffr-racing",
+	"attributes": {
+		"caption": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"note": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"rows": {
+			"type": "array",
+			"default": [],
+			"role": "content"
+		},
+		"columns": {
+			"type": "array",
+			"default": [
+				"change",
+				"team",
+				"grid",
+				"laps",
+				"time",
+				"points"
+			]
+		},
+		"labels": {
+			"type": "object",
+			"default": {},
+			"role": "content"
+		},
+		"groupByClass": {
+			"type": "boolean",
+			"default": false
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [
+			"wide",
+			"full"
+		],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true,
+			"__experimentalDefaultControls": {
+				"padding": true
+			}
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"style": true,
+				"width": true
+			}
+		},
+		"shadow": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"caption": "Thornmere 200",
+			"columns": [
+				"change",
+				"team",
+				"grid",
+				"time"
+			],
+			"rows": [
+				{
+					"name": "Ilse Varnholt",
+					"team": "Quillgate",
+					"grid": "3",
+					"time": "1:31:07.482"
+				},
+				{
+					"name": "Tobin Achterra",
+					"team": "Brindlecott",
+					"grid": "1",
+					"time": "+2.114"
+				},
+				{
+					"name": "Priya Caldesh",
+					"team": "Pellworth",
+					"grid": "2",
+					"time": "+9.870"
+				}
+			]
+		}
+	},
+	"editorScript": "gaffr-racing-editor",
+	"editorStyle": "gaffr-racing-results-editor",
+	"style": "gaffr-racing-results"
+}

@@ -1,0 +1,66 @@
+.wp-block-gaffr-racing-results .gaffr-racing-results__input {
+	appearance: none;
+	background: transparent;
+	border: 0;
+	border-radius: 2px;
+	box-sizing: border-box;
+	color: inherit;
+	font: inherit;
+	font-variant-numeric: inherit;
+	letter-spacing: inherit;
+	margin: 0;
+	field-sizing: content;
+	max-inline-size: none;
+	min-block-size: 1.75em;
+	min-inline-size: 100%;
+	padding: 0.125em;
+	text-align: inherit;
+	text-transform: inherit;
+}
+
+.wp-block-gaffr-racing-results .gaffr-racing-results__input:focus {
+	outline: 2px solid var(--wp-admin-theme-color, currentcolor);
+	outline-offset: 0;
+}
+
+.wp-block-gaffr-racing-results .gaffr-racing-results__input::placeholder {
+	color: inherit;
+	opacity: 0.75;
+}
+
+.wp-block-gaffr-racing-results input.gaffr-racing-results__caption {
+	font-family: var(--gaffr-font-display, var(--wp--preset--font-family--heading, inherit));
+	font-size: 1.125em;
+	font-weight: var(--gaffr-font-weight-display, 700);
+	inline-size: 100%;
+}
+
+.wp-block-gaffr-racing-results input.gaffr-racing-results__note {
+	font-size: var(--_small);
+	inline-size: 100%;
+	margin-block-end: 0.5em;
+}
+
+.wp-block-gaffr-racing-results tbody td.gaffr-racing-results__crew {
+	display: table-cell;
+}
+
+.wp-block-gaffr-racing-results tbody td.gaffr-racing-results__name {
+	font-family: inherit;
+	min-inline-size: 8em;
+}
+
+.wp-block-gaffr-racing-results .is-current {
+	background: var(--gaffr-surface, color-mix(in oklab, currentColor 5%, transparent));
+}
+
+.gaffr-racing-results__new {
+	align-items: flex-end;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.gaffr-racing-results__new > :first-child {
+	flex: 1 0 100%;
+}

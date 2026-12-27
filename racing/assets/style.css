@@ -1,0 +1,495 @@
+.wp-block-gaffr-racing-results {
+	--_line: var(--gaffr-line, color-mix(in oklab, currentColor 18%, transparent));
+	--_muted: var(--gaffr-muted, currentColor);
+	--_small: var(--gaffr-font-size-small, max(0.875em, 0.75rem));
+	--_column-gap: clamp(0.5rem, 3cqi, clamp(0.75rem, 2cqi, 1.25rem));
+
+	box-sizing: border-box;
+	color: var(--gaffr-ink, currentColor);
+	container-type: inline-size;
+}
+
+:where(.wp-block-gaffr-racing-results.has-background) {
+	padding: 1.25em;
+}
+
+.wp-block-gaffr-racing-results:where(.alignfull) {
+	padding-inline: max(var(--wp--style--root--padding-left, 1rem), (100% - var(--wp--style--global--wide-size, 100%)) / 2);
+}
+
+:where(.is-layout-flex > .wp-block-gaffr-racing-results) {
+	flex: 1 1 min(100%, 18rem);
+}
+
+.gaffr-racing-hidden {
+	block-size: 1px;
+	clip-path: inset(50%);
+	inline-size: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	white-space: nowrap;
+}
+
+.gaffr-racing-results__scroll {
+	overflow-x: auto;
+	position: relative;
+}
+
+.gaffr-racing-results__scroll:focus-visible {
+	outline: 2px solid currentcolor;
+	outline-offset: 2px;
+}
+
+.gaffr-racing-results__table {
+	border: 0;
+	border-collapse: collapse;
+	inline-size: 100%;
+	margin: 0;
+}
+
+.gaffr-racing-results__table caption {
+	caption-side: top;
+	padding: 0 0 0.5em;
+	text-align: start;
+}
+
+.gaffr-racing-results__caption {
+	display: block;
+	font-family: var(--gaffr-font-display, var(--wp--preset--font-family--heading, inherit));
+	font-size: 1.125em;
+	font-weight: var(--gaffr-font-weight-display, 700);
+	line-height: 1.25;
+}
+
+.gaffr-racing-results__note {
+	color: var(--_muted);
+	display: block;
+	font-size: var(--_small);
+	margin-block-start: 0.25em;
+}
+
+.gaffr-racing-results__table tr {
+	font-size: clamp(0.8125em, 0.55em + 1.8cqi, 1em);
+}
+
+.gaffr-racing-results__table :is(th, td) {
+	border: 0;
+	border-block-end: 1px solid var(--_line);
+	box-sizing: border-box;
+	padding-block: 0.5em;
+	padding-inline: var(--_column-gap) 0;
+	text-align: end;
+	vertical-align: baseline;
+	white-space: nowrap;
+}
+
+.gaffr-racing-results__table thead th {
+	color: var(--_muted);
+	font-size: var(--_small);
+	font-weight: 600;
+}
+
+.gaffr-racing-results__table tbody td {
+	font-family: var(--gaffr-font-numeric, inherit);
+	font-variant-numeric: var(--gaffr-font-variant-numeric, tabular-nums);
+	unicode-bidi: plaintext;
+}
+
+.gaffr-racing-results__table .gaffr-racing-results__position {
+	font-weight: 700;
+	min-inline-size: 2.2em;
+	padding-inline-start: 0;
+}
+
+.gaffr-racing-results__state {
+	font-size: max(0.8125em, 0.75rem);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+
+.gaffr-racing-results__table .gaffr-racing-results__change {
+	padding-inline-start: 0.375rem;
+	text-align: start;
+}
+
+.gaffr-racing-results__moved {
+	font-size: max(0.8125em, 0.75rem);
+}
+
+.gaffr-racing-results__moved svg {
+	block-size: 1em;
+	fill: currentcolor;
+	inline-size: 1em;
+	margin-inline-end: 0.125em;
+	vertical-align: -0.125em;
+}
+
+.gaffr-racing-results__moved--same {
+	color: var(--gaffr-unchanged, color-mix(in oklab, currentcolor 78%, transparent));
+}
+
+.gaffr-racing-results__moved--up {
+	color: var(--gaffr-up, oklch(from currentColor clamp(0.36, (l - 0.6) * 1000, 0.88) 0.12 155 / 1));
+}
+
+.gaffr-racing-results__moved--down {
+	color: var(--gaffr-down, oklch(from currentColor clamp(0.4, (l - 0.6) * 1000, 0.87) 0.17 25 / 1));
+}
+
+.gaffr-racing-results__table .gaffr-racing-results__name {
+	inline-size: 100%;
+	overflow-wrap: anywhere;
+	padding-inline-start: 0.75rem;
+	text-align: start;
+	white-space: normal;
+}
+
+.gaffr-racing-results__table tbody .gaffr-racing-results__name {
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.gaffr-racing-results__marked {
+	white-space: nowrap;
+}
+
+.gaffr-racing-results__fastest {
+	block-size: 1.125em;
+	fill: none;
+	inline-size: 1.125em;
+	margin-inline-start: 0.25em;
+	stroke: currentcolor;
+	stroke-width: 1.75;
+	vertical-align: -0.2em;
+}
+
+.gaffr-racing-results__crew {
+	color: var(--_muted);
+	display: block;
+	font-size: var(--_small);
+	font-weight: 400;
+}
+
+.gaffr-racing-results__table .is-text {
+	text-align: start;
+}
+
+.gaffr-racing-results__table tbody .is-text {
+	font-family: inherit;
+}
+
+.gaffr-racing-results__table .is-words {
+	max-inline-size: 9em;
+	min-inline-size: 5em;
+	white-space: normal;
+}
+
+.gaffr-racing-results__table tbody .gaffr-racing-results__points {
+	font-weight: 800;
+}
+
+.gaffr-racing-results__table .gaffr-racing-results__class-name {
+	border-block-end-width: 2px;
+	font-family: var(--gaffr-font-display, var(--wp--preset--font-family--heading, inherit));
+	font-weight: var(--gaffr-font-weight-display, 700);
+	padding-block-start: 1.25em;
+	padding-inline-start: 0;
+	text-align: start;
+	white-space: normal;
+}
+
+@container (inline-size < 16em) {
+
+	.gaffr-racing-results__from--16 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 16em) {
+
+	.gaffr-racing-results__until--16 {
+		display: none;
+	}
+}
+
+@container (inline-size < 18em) {
+
+	.gaffr-racing-results__from--18 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 18em) {
+
+	.gaffr-racing-results__until--18 {
+		display: none;
+	}
+}
+
+@container (inline-size < 20em) {
+
+	.gaffr-racing-results__from--20 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 20em) {
+
+	.gaffr-racing-results__until--20 {
+		display: none;
+	}
+}
+
+@container (inline-size < 22em) {
+
+	.gaffr-racing-results__from--22 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 22em) {
+
+	.gaffr-racing-results__until--22 {
+		display: none;
+	}
+}
+
+@container (inline-size < 24em) {
+
+	.gaffr-racing-results__from--24 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 24em) {
+
+	.gaffr-racing-results__until--24 {
+		display: none;
+	}
+}
+
+@container (inline-size < 26em) {
+
+	.gaffr-racing-results__from--26 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 26em) {
+
+	.gaffr-racing-results__until--26 {
+		display: none;
+	}
+}
+
+@container (inline-size < 28em) {
+
+	.gaffr-racing-results__from--28 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 28em) {
+
+	.gaffr-racing-results__until--28 {
+		display: none;
+	}
+}
+
+@container (inline-size < 30em) {
+
+	.gaffr-racing-results__from--30 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 30em) {
+
+	.gaffr-racing-results__until--30 {
+		display: none;
+	}
+}
+
+@container (inline-size < 32em) {
+
+	.gaffr-racing-results__from--32 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 32em) {
+
+	.gaffr-racing-results__until--32 {
+		display: none;
+	}
+}
+
+@container (inline-size < 34em) {
+
+	.gaffr-racing-results__from--34 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 34em) {
+
+	.gaffr-racing-results__until--34 {
+		display: none;
+	}
+}
+
+@container (inline-size < 36em) {
+
+	.gaffr-racing-results__from--36 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 36em) {
+
+	.gaffr-racing-results__until--36 {
+		display: none;
+	}
+}
+
+@container (inline-size < 38em) {
+
+	.gaffr-racing-results__from--38 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 38em) {
+
+	.gaffr-racing-results__until--38 {
+		display: none;
+	}
+}
+
+@container (inline-size < 40em) {
+
+	.gaffr-racing-results__from--40 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 40em) {
+
+	.gaffr-racing-results__until--40 {
+		display: none;
+	}
+}
+
+@container (inline-size < 44em) {
+
+	.gaffr-racing-results__from--44 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 44em) {
+
+	.gaffr-racing-results__until--44 {
+		display: none;
+	}
+}
+
+@container (inline-size < 48em) {
+
+	.gaffr-racing-results__from--48 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 48em) {
+
+	.gaffr-racing-results__until--48 {
+		display: none;
+	}
+}
+
+@container (inline-size < 52em) {
+
+	.gaffr-racing-results__from--52 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 52em) {
+
+	.gaffr-racing-results__until--52 {
+		display: none;
+	}
+}
+
+@container (inline-size < 56em) {
+
+	.gaffr-racing-results__from--56 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 56em) {
+
+	.gaffr-racing-results__until--56 {
+		display: none;
+	}
+}
+
+@container (inline-size < 60em) {
+
+	.gaffr-racing-results__from--60 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 60em) {
+
+	.gaffr-racing-results__until--60 {
+		display: none;
+	}
+}
+
+@container (inline-size < 66em) {
+
+	.gaffr-racing-results__from--66 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 66em) {
+
+	.gaffr-racing-results__until--66 {
+		display: none;
+	}
+}
+
+@container (inline-size < 72em) {
+
+	.gaffr-racing-results__from--72 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 72em) {
+
+	.gaffr-racing-results__until--72 {
+		display: none;
+	}
+}
+
+@container (inline-size < 80em) {
+
+	.gaffr-racing-results__from--80 {
+		display: none;
+	}
+}
+
+@container (inline-size >= 80em) {
+
+	.gaffr-racing-results__until--80 {
+		display: none;
+	}
+}
