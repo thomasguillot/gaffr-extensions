@@ -15,12 +15,13 @@ Motor racing for the Gaffr blocks: flags and pit stops in the live blog, results
 Gaffr has blocks for match days, such as a live blog and a league table. They are made for soccer. This plugin adds motor racing: formula and electric formula racing, endurance and GT racing, and rally. It needs [Gaffr](https://github.com/thomasguillot/gaffr).
 
 * **Live blog.** Choose a type such as Safety car, Pit stop, Overtake, Power boost, Driver change, Stage finish or Red flag. Type "Lap 23", "3 h 45" or "SS9" where a match has its minute.
-* **Results.** One block for a race, a qualifying session, an endurance race with classes, a stage, or a rally overall. Paste a table with its headings from a spreadsheet or a web page, and the columns fall into place.
-* **Standings.** Points, wins, podiums and dropped points of the drivers or the teams, with a mark for who went up or down.
+* **Results that follow the race.** Publish an overtake, a retirement, a disqualification, a fastest lap or a pit stop with its driver, and the table changes with it, also on pages that are open. Paste a new running order at any time, and publish it without saving the post.
+* **Results for every discipline.** One block for a race, a qualifying session, an endurance race with classes, a stage, or a rally overall. Paste a table with its headings from a spreadsheet or a web page, and the columns fall into place.
+* **Standings.** The team, points, wins, podiums and dropped points of the drivers, or those of the teams, with a mark for who went up or down.
 
 A table shows the columns that fit. On a phone those are the position, the name and the gap, the time or the points. Places gained and lost have an arrow and a number. A car that is out has letters such as DNF, and screen readers hear the words.
 
-You type or paste the data in yourself: the plugin does not fetch results, and makes no requests to any outside service.
+You type or paste the data yourself: the plugin does not fetch results, and makes no requests to any outside service.
 
 = Other sports on the same site =
 
@@ -46,7 +47,25 @@ To update a table, paste the new one with its headings into any cell. To change 
 
 = Do the results follow the live blog? =
 
-No. Nobody can work out twenty places from the entries of a live blog, so you type or paste the results. Say what they are in the line under the title, such as "After lap 30". Readers see new results when they load the page again. Entries of the live blog appear by themselves.
+Yes, when both are in the same post. The first table follows, and the block says so. Another one can: choose it with Change source in its toolbar.
+
+1. Before the start, fill in or paste the grid, and save the post.
+2. During the race, choose a type such as Overtake, pick the driver, and type the new place. Publish the entry, and the table changes on every open page. A corrected or deleted entry corrects the table.
+3. To replace the whole order, paste it into the table and choose Update Results. You do not have to save the post. Only later entries change it from then on.
+
+These types change the table: Overtake, for any change of place, Retirement, Disqualified, Fastest lap and Pit stop. An entry without a driver changes nothing.
+
+= Why are some gaps empty? =
+
+When a car changes places, its gap and those of the cars it passed are no longer true, so they go. With a new leader all gaps go. Paste the order again to have them back.
+
+= How does a rally follow? =
+
+Paste the overall table after each stage and choose Update Results. A retirement can be an entry.
+
+= How do I keep the final results in the post? =
+
+When the race is over, paste the official results. Then choose Entered manually with Change source in the toolbar, and save the post. The live blog no longer changes the table.
 
 = How do I enter a tie? =
 
@@ -64,10 +83,6 @@ Add Endurance Results, or turn on "Rank each class by itself" in the sidebar, an
 
 The block marks the best one in the column Best lap, for each class. Turn that column off to have no mark.
 
-= Why does the menu of the live blog offer cards and substitutions? =
-
-They belong to Gaffr, which offers them in every sport. Leave them.
-
 = How do I enter a lap in the live blog? =
 
 Type "Lap 27". A number alone is a minute.
@@ -78,7 +93,7 @@ No. Every championship has its own rules, so you type them. Drivers who are leve
 
 = What happens when I turn it off? =
 
-Results stay on the page as a plain table, if the post was saved in the editor. The championship tables keep the names and points. Entries of the live blog keep their lap and text, and lose the racing labels and icons. All of it is back when you turn the plugin on again.
+Results stay on the page as a plain table, as they were when the post was last saved in the editor. The championship tables keep the names and points. Entries of the live blog keep their lap and text, and lose the racing labels and icons. All of it is back when you turn the plugin on again.
 
 == Changelog ==
 
