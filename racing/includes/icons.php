@@ -23,7 +23,7 @@ function gaffr_racing_icons( $icons ) {
 	$flag = '<path%s stroke="currentColor" stroke-width="1.5" d="M6.75 5.25h11.5v8.5H6.75z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="M6.75 4.5V20"/>';
 
 	$icons['racing-lights']      = sprintf( $line, 'M6 8.25h12a1.25 1.25 0 0 1 1.25 1.25v5a1.25 1.25 0 0 1-1.25 1.25H6a1.25 1.25 0 0 1-1.25-1.25v-5A1.25 1.25 0 0 1 6 8.25Z' ) . '<circle cx="8" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="16" cy="12" r="1.25"/>';
-	$icons['racing-flag']        = sprintf( $flag, ' fill="none"' );
+	$icons['racing-green-flag']  = sprintf( $flag, ' fill="#1f9d45"' );
 	$icons['racing-yellow-flag'] = sprintf( $flag, ' class="gaffr-icon__fill" fill="#f5c400"' );
 	$icons['racing-red-flag']    = sprintf( $flag, ' class="gaffr-icon__red" fill="#c8102e"' );
 	$icons['racing-finish']      = sprintf( $flag, ' fill="none"' ) . '<path d="M7.5 6h3.5v3.5H7.5zM14.5 6h3v3.5h-3zM11 9.5h3.5V13H11z"/>';

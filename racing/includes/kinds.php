@@ -33,7 +33,7 @@ function gaffr_racing_kinds( $kinds ) {
 		'racing-safety-car'         => array( __( 'Safety car', 'gaffr-racing' ), 'racing-safety-car' ),
 		'racing-virtual-safety-car' => array( __( 'Virtual safety car', 'gaffr-racing' ), 'racing-safety-car' ),
 		'racing-red-flag'           => array( __( 'Red flag', 'gaffr-racing' ), 'racing-red-flag' ),
-		'racing-green-flag'         => array( __( 'Green flag', 'gaffr-racing' ), 'racing-flag' ),
+		'racing-green-flag'         => array( __( 'Green flag', 'gaffr-racing' ), 'racing-green-flag' ),
 		'racing-penalty'            => array( __( 'Penalty', 'gaffr-racing' ), 'racing-penalty' ),
 		'racing-retirement'         => array( __( 'Retirement', 'gaffr-racing' ), 'racing-retirement' ),
 		'racing-weather'            => array( __( 'Weather', 'gaffr-racing' ), 'racing-weather' ),
