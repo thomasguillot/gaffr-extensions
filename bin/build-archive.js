@@ -11,6 +11,8 @@ const { execFileSync } = require( 'child_process' );
 const { root, extensions } = require( './extensions' );
 
 const LEFT_OUT = [
+	'AGENTS.md',
+	'CLAUDE.md',
 	'README.md',
 	'demo',
 	'phpcs.xml.dist',
