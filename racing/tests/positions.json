@@ -3,9 +3,15 @@
 		"name": "Counts the rows",
 		"byClass": false,
 		"rows": [
-			{},
-			{},
-			{}
+			{
+				"name": "Ann"
+			},
+			{
+				"name": "Bob"
+			},
+			{
+				"name": "Cy"
+			}
 		],
 		"positions": [
 			"1",
@@ -17,14 +23,20 @@
 		"name": "Keeps a tie as typed and counts on after it",
 		"byClass": false,
 		"rows": [
-			{},
 			{
+				"name": "Ann"
+			},
+			{
+				"name": "Bob",
 				"position": "=2"
 			},
 			{
+				"name": "Cy",
 				"position": "=2"
 			},
-			{}
+			{
+				"name": "Dee"
+			}
 		],
 		"positions": [
 			"1",
@@ -37,12 +49,18 @@
 		"name": "Gives none to a row that did not finish",
 		"byClass": false,
 		"rows": [
-			{},
 			{
+				"name": "Ann"
+			},
+			{
+				"name": "Bob",
 				"state": "dnf"
 			},
-			{},
 			{
+				"name": "Cy"
+			},
+			{
+				"name": "Dee",
 				"state": "dns"
 			}
 		],
@@ -57,12 +75,16 @@
 		"name": "Keeps the position of a row that stopped and was classified",
 		"byClass": false,
 		"rows": [
-			{},
 			{
+				"name": "Ann"
+			},
+			{
+				"name": "Bob",
 				"position": "2",
 				"state": "dnf"
 			},
 			{
+				"name": "Cy",
 				"state": "dnf"
 			}
 		],
@@ -77,9 +99,12 @@
 		"byClass": false,
 		"rows": [
 			{
+				"name": "Ann",
 				"state": "lost"
 			},
-			{}
+			{
+				"name": "Bob"
+			}
 		],
 		"positions": [
 			"1",
@@ -91,19 +116,24 @@
 		"byClass": true,
 		"rows": [
 			{
+				"name": "Ann",
 				"class": "Prototype"
 			},
 			{
+				"name": "Bob",
 				"class": "Grand touring"
 			},
 			{
+				"name": "Cy",
 				"class": "Prototype"
 			},
 			{
+				"name": "Dee",
 				"class": "Grand touring",
 				"state": "nc"
 			},
 			{
+				"name": "Eva",
 				"class": "Grand touring"
 			}
 		],
@@ -120,18 +150,70 @@
 		"byClass": true,
 		"rows": [
 			{
+				"name": "Ann",
 				"class": "A",
 				"position": "4",
 				"classPosition": "=1"
 			},
 			{
+				"name": "Bob",
 				"class": "A",
 				"position": "5",
 				"classPosition": "=1"
 			},
 			{
+				"name": "Cy",
 				"class": "A",
 				"position": "6"
+			}
+		],
+		"positions": [
+			"=1",
+			"=1",
+			"3"
+		]
+	},
+	{
+		"name": "Leaves out a row without a name or number",
+		"byClass": false,
+		"rows": [
+			{
+				"name": "Ann"
+			},
+			{},
+			{
+				"number": "7"
+			},
+			{
+				"team": "Quillgate"
+			},
+			{
+				"name": "Cy"
+			}
+		],
+		"positions": [
+			"1",
+			"",
+			"2",
+			"",
+			"3"
+		]
+	},
+	{
+		"name": "Counts the whole race while no row has a class",
+		"byClass": true,
+		"rows": [
+			{
+				"name": "Ann",
+				"position": "=1",
+				"classPosition": "9"
+			},
+			{
+				"name": "Bob",
+				"position": "=1"
+			},
+			{
+				"name": "Cy"
 			}
 		],
 		"positions": [

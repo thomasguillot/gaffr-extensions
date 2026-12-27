@@ -15,7 +15,7 @@ vm.runInNewContext(
 	fs.readFileSync( path.join( __dirname, '../assets/table.js' ), 'utf8' ),
 	context
 );
-const { fillCells, getCells, getPositions, readResults } =
+const { fillCells, getCells, getPositions, readResults, setState } =
 	context.window.gaffrRacing;
 
 // Values from the other context have other prototypes.
@@ -81,7 +81,7 @@ test( 'Leaves out positions that the block counts itself, and keeps ties', () =>
 	);
 	assert.deepEqual(
 		rows.map( ( { position } ) => position ),
-		[ '1', '2', '2', '4' ]
+		[ undefined, '2', '2', undefined ]
 	);
 } );
 
@@ -196,7 +196,7 @@ test( 'Reads a column for the status, and keeps the reason', () => {
 	assert.deepEqual(
 		rows.map( ( { state, position, time } ) => [ state, position, time ] ),
 		[
-			[ undefined, '1', undefined ],
+			[ undefined, undefined, undefined ],
 			[ 'dnf', '2', undefined ],
 			[ 'dsq', undefined, undefined ],
 			[ undefined, '4', 'Clutch' ],
@@ -207,14 +207,117 @@ test( 'Reads a column for the status, and keeps the reason', () => {
 
 test( 'Does not guess without headings', () => {
 	assert.equal( paste( '1\tA\t58.1', '2\tB\t58.3' ), null );
-	assert.equal( getCells( '', 'Some words\nand more' ), null );
+	assert.equal( paste( 'Driver', 'A', 'B' ), null );
 } );
 
 test( 'Fills cells from a table without headings', () => {
 	const rows = [ { name: 'A', time: '1' }, { name: 'B' } ];
 	assert.deepEqual(
-		plain( fillCells( rows, [ [ '3', '4' ], [ '5', '6' ] ], 1, [ 'time', 'points' ] ) ),
+		plain( fillCells( rows, getCells( '', '3\t4\n5\t6' ), 1, [ 'time', 'points' ] ) ),
 		[ { name: 'A', time: '1' }, { name: 'B', time: '3', points: '4' }, { time: '5', points: '6' } ]
 	);
-	assert.equal( fillCells( rows, [ [ '3', '4' ] ], 0, [ 'time' ] ), null );
+	assert.equal( fillCells( rows, getCells( '', '3\t4' ), 0, [ 'time' ] ), null );
+} );
+
+test( 'Keeps empty cells and reads a state when it fills cells', () => {
+	const rows = [ { name: 'A', points: '1' }, { name: 'B', points: '2' }, { name: 'C' } ];
+	assert.deepEqual(
+		plain( fillCells( rows, getCells( '', '25\n\n15\n' ), 0, [ 'points' ] ) ),
+		[ { name: 'A', points: '25' }, { name: 'B', points: '' }, { name: 'C', points: '15' } ]
+	);
+	assert.deepEqual(
+		plain( fillCells( rows, getCells( '', 'DNF\nDSQ' ), 1, [ 'position' ] ) )[ 2 ],
+		{ name: 'C', state: 'dsq' }
+	);
+	assert.equal( getCells( '', 'Ann\n' ), null );
+} );
+
+test( 'Counts on after a tie, so that a disqualification moves the others up', () => {
+	const { rows } = paste(
+		'Pos\tDriver',
+		'1\tA',
+		'2\tB',
+		'3\tC',
+		'=4\tD',
+		'=4\tE',
+		'6\tF'
+	);
+	rows[ 1 ] = setState( rows[ 1 ], 'dsq' );
+	assert.deepEqual( plain( getPositions( rows, false ) ), [
+		'1',
+		'',
+		'2',
+		'=4',
+		'=4',
+		'5',
+	] );
+} );
+
+test( 'Reads a state with a reason, and not a word that starts like one', () => {
+	const { rows } = paste(
+		'Pos\tDriver\tTime',
+		'1\tA\t58.1',
+		'\tB\tDNF (gearbox)',
+		'\tC\tRet - accident',
+		'DNF (R)\tD\t',
+		'\tE\tDNS: engine',
+		'\tF\tOut of fuel'
+	);
+	assert.deepEqual(
+		rows.map( ( { state, time } ) => [ state, time ] ),
+		[
+			[ undefined, '58.1' ],
+			[ 'dnf', 'gearbox' ],
+			[ 'dnf', 'accident' ],
+			[ 'dnf', undefined ],
+			[ 'dns', 'engine' ],
+			[ undefined, 'Out of fuel' ],
+		]
+	);
+} );
+
+test( 'Keeps an entry that has only a name, and leaves out remarks', () => {
+	const { rows, isGrouped } = paste(
+		'Pos\tDriver\tTeam',
+		'\tZed\t',
+		'Fastest lap: Ann, 0:58.2\t\t',
+		'\tAnn\tQuillgate'
+	);
+	assert.deepEqual( rows, [ { name: 'Zed' }, { name: 'Ann', team: 'Quillgate' } ] );
+	assert.equal( isGrouped, false );
+} );
+
+test( 'Reads headings with a line break as one, and else as several', () => {
+	const { rows, ignored } = paste(
+		'Pos\t"Car\nNo"\t"Driver\nCo-driver"\t"Best\nlap"\tLaps\t"Gap to\nleader"',
+		'1\t27\t"Ann Lee\nBo Ray\n"\t58.1\t52\t',
+		'2\t8\t"Cy Dow\n"\t58.4\t51\t+1 lap'
+	);
+	assert.deepEqual( rows, [
+		{ number: '27', name: 'Ann Lee', crew: 'Bo Ray', best: '58.1', laps: '52' },
+		{ number: '8', name: 'Cy Dow', best: '58.4', laps: '51', gap: '+1 lap' },
+	] );
+	assert.deepEqual( ignored, [] );
+} );
+
+test( 'Does not take the last stage for the time of a rally', () => {
+	const { columns, labels } = paste(
+		'Pos\tDriver\tSS9\tSS 10',
+		'1\tA\t9:48.2\t5:01.0'
+	);
+	assert.equal( columns.includes( 'time' ), false );
+	assert.deepEqual( [ labels.part1, labels.part2 ], [ 'SS9', 'SS 10' ] );
+} );
+
+test( 'Reads arrows, invisible characters and headings of the block', () => {
+	const { rows } = plain(
+		readResults(
+			getCells( '', 'Pos\u{200b}\t+/-\tFahrer\tZeit\n1\t▲ 2\tA\t58.1\n2\t▼1\tB\t58.2\n3\t=\tC\t58.3' ),
+			{ name: 'Fahrer', time: 'Zeit' }
+		)
+	);
+	assert.deepEqual(
+		rows.map( ( { change, time } ) => [ change, time ] ),
+		[ [ '+2', '58.1' ], [ '-1', '58.2' ], [ '0', '58.3' ] ]
+	);
 } );
