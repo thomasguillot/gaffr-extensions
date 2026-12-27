@@ -4,6 +4,7 @@
 
 | Extension | Plugin | For |
 | --- | --- | --- |
+| [Racing](racing/README.md) | `gaffr-racing` | Circuit, endurance and GT racing, and rally |
 | [Rugby](rugby/README.md) | `gaffr-rugby` | Rugby union and sevens |
 
 To install one, download its zip from the [latest release](https://github.com/thomasguillot/gaffr-extensions/releases/latest). It needs Gaffr, WordPress 7.2 and PHP 8.3.
@@ -42,6 +43,7 @@ Needs PHP 8.3 and Composer, and Node 26 for the releases and the browser tests.
 composer install
 composer lint            # coding standards of every extension
 composer test            # tests of every extension
+npm test                 # tests of the scripts, and of extensions with JavaScript
 npm install
 npm run release:archive  # a zip of every extension in release/
 ```
