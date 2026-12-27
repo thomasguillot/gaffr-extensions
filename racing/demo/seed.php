@@ -28,6 +28,10 @@ foreach ( get_posts(
 $gaffr_racing_admin = get_users( array( 'role' => 'administrator' ) )[0]->ID;
 wp_set_current_user( $gaffr_racing_admin );
 
+global $wp_rewrite;
+$wp_rewrite->set_permalink_structure( '/%postname%/' );
+flush_rewrite_rules();
+
 /**
  * Turn lines into rows.
  *

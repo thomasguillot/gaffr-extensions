@@ -110,7 +110,7 @@ The headings of a table are saved in the post, in the language of the site, what
 
 ## Demo
 
-[demo/seed.php](demo/seed.php) makes a circuit race that is live, a finished one, an endurance race, a rally and a championship on a throwaway site. Running it again replaces them:
+[demo/seed.php](demo/seed.php) makes a circuit race that is live, a finished one, an endurance race, a rally and a championship on a throwaway site, and sets the permalinks to the name of the post. Running it again replaces them:
 
 ```bash
 wp eval-file wp-content/plugins/gaffr-racing/demo/seed.php

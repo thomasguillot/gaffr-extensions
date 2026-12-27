@@ -12,12 +12,6 @@
 	"landingPage": "/racing-circuit/",
 	"steps": [
 		{
-			"step": "setSiteOptions",
-			"options": {
-				"permalink_structure": "/%postname%/"
-			}
-		},
-		{
 			"step": "activatePlugin",
 			"pluginPath": "gaffr/gaffr.php"
 		},
