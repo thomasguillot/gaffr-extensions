@@ -50,15 +50,23 @@ To update a table, paste the new one with its headings into any cell. To change 
 Yes, when both are in the same post. The first table follows, and the block says so. Another one can: choose it with Change source in its toolbar.
 
 1. Before the start, fill in or paste the grid, and save the post.
-2. During the race, choose a type such as Overtake, pick the driver, and type the new place. Publish the entry, and the table changes on every open page. A corrected or deleted entry corrects the table.
+2. During the race, choose a type such as Overtake, pick the driver, and type the new place. Publish the entry, and the table changes on every open page. Until the end, a corrected or deleted entry corrects the table.
 3. For a new order, paste it into the table and choose Update Results. You do not have to save the post. Only later entries change it from then on. To correct an earlier one, change the table.
 4. After the race, set the live blog to Ended and save the post.
 
 These types change the table: Overtake, for a car that gains places, Penalty and Incident, for one that loses some, Retirement, Disqualified, Fastest lap and Pit stop. A penalty or an incident without a new place, and any entry without a driver, change nothing.
 
+= Can readers see which lap it is? =
+
+Yes, above the results that follow the live blog: "Lap 41 of 52". Type the total in the block before the race, or leave it empty.
+
+The lap comes from your latest entry. When nothing happens for a few laps, use the plus button next to the status of the live blog. Readers get the new lap without an entry, and you do not have to save the post. The minus button takes a click back, and you can type the number too. If you do neither for two minutes, readers see "Live", so the lap is never far behind.
+
+An endurance race can count hours and a rally stages. The patterns do that already, and "Counts in" in the settings of the live blog changes it.
+
 = What happens to columns and cars that my new order does not have? =
 
-They stay. Team, grid and other columns are still there after you paste a list with only positions, drivers and gaps. If a driver is not in the list, the block says so, and you choose Mark as Retired or Remove from Table.
+They stay. Team, grid and other columns are still there after you paste a list with only positions, drivers and gaps. If a driver is not in the list, the block says so, and you choose Mark as Retired or Remove from Table. If a car that was out is at the end of the list, the block asks whether it is Back in the Race.
 
 = Can I lose an order that I pasted? =
 
@@ -66,11 +74,11 @@ It waits in your browser until you choose Update Results, also when you load the
 
 = Why are some gaps, laps or points empty? =
 
-When a car changes places, some of its values and of those it passed are no longer true, so they go. With a new leader all gaps go. After a disqualification the points of the cars behind go too. Paste the order again to have them back.
+When a car changes places, some of its values and of those it passed are no longer true, so they go. With a new leader all gaps go. When points are no longer right, the whole column is hidden. Paste the order again, or type the points, to have them back.
 
 = A car is back in the race. What do I do? =
 
-Delete the entry that took it out, or select its row and choose Change status in the toolbar. In a rally, do the same when a car restarts the next day.
+Select its row and choose Change status, then Finished, in the toolbar. In a race where you have not pasted a new order since, you can also delete the entry that took it out.
 
 = How does a rally follow? =
 
@@ -80,7 +88,9 @@ Paste the overall table after each stage and choose Update Results. A retirement
 
 Set the live blog to Ended with the post open in the editor, and save the post. The table is then in the post itself, also without this plugin and after an export. If you open the post only later, choose Keep in Post in the block and save.
 
-A later entry, such as a disqualification hours after the race, still changes the table. Save the post again to keep that too. To correct an entry from before the end, change the table.
+A later entry, such as a disqualification hours after the race, still changes the table. Save the post again to keep that too.
+
+If you correct or delete an entry from before the end, the block asks: "This changes the final results. Update them?" Nothing changes for readers until you choose, and save the post.
 
 = How do I enter a tie? =
 
@@ -100,7 +110,7 @@ The block marks the best one in the column Best lap, for each class. Turn that c
 
 = How do I enter a lap in the live blog? =
 
-Type its number. 27 shows as Lap 27. Other text, such as 3 h 45 or SS9, shows as typed.
+Type its number, or use the arrow keys: a new entry starts with the latest lap. 27 shows as Lap 27. Other text, such as 3 h 45 or SS9, shows as typed.
 
 = Does it work out points or dropped scores? =
 

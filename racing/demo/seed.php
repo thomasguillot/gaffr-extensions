@@ -65,13 +65,15 @@ function gaffr_racing_demo_results( $variation, $attributes ) {
  * @param array[] $entries Minute, kind, text, whether it is a key event, driver and value,
  *                         oldest first. Or only rows, for a new running order.
  * @param string  $status  Status of the live blog.
+ * @param string  $unit    What the live blog counts: "lap", "hour" or "stage".
  */
-function gaffr_racing_demo_post( $title, $slug, $excerpt, $content, $entries = array(), $status = 'ended' ) {
+function gaffr_racing_demo_post( $title, $slug, $excerpt, $content, $entries = array(), $status = 'ended', $unit = 'lap' ) {
 	$liveblog = substr( md5( $slug ), 0, 20 );
 	if ( $entries ) {
 		$attributes = array(
 			'liveblogId'    => $liveblog,
 			'showKeyEvents' => true,
+			'unit'          => $unit,
 		);
 		$content   .= gaffr_racing_heading( 'As it happened' ) . gaffr_racing_block( 'gaffr/liveblog', $attributes + gaffr_racing_attributes( 'gaffr/liveblog' ) );
 	}
@@ -171,7 +173,8 @@ gaffr_racing_demo_post(
 		'race',
 		array(
 			'caption' => 'Thornmere 200',
-			'note'    => 'Round 6 of the Corvane Series, 52 laps',
+			'note'    => 'Round 6 of the Corvane Series',
+			'total'   => '52',
 			'columns' => array( 'change', 'number', 'team', 'grid', 'gap', 'pits', 'best' ),
 			'rows'    => gaffr_racing_demo_rows(
 				'number name team grid',
@@ -254,6 +257,7 @@ gaffr_racing_demo_post(
 		array(
 			'caption' => 'Vastmoor 6 Hours',
 			'note'    => 'Final classification',
+			'total'   => '6',
 			'columns' => array( 'number', 'crew', 'class', 'car', 'laps', 'gap', 'pits', 'best' ),
 			'rows'    => gaffr_racing_demo_rows(
 				'state class number name crew car laps gap pits best',
@@ -276,19 +280,22 @@ nc|Grand touring|34|Tarn Valley Racing|Quennell / Aldermoor|Pellworth P4|121|+75
 		array( '2 h 31', 'retirement', 'The number 50 is pushed into the garage and does not come back.', true ),
 		array( '3 h 45', 'virtual-safety-car', 'Debris in the last turn. All cars slow down.', false ),
 		array( '5 h 58', 'pit-stop', 'A last splash of fuel for the number 11. That settles it.', true ),
-		array( '6 h', 'finish', 'Quillgate wins overall, and Pellworth in grand touring by eight seconds.', true ),
-	)
+		array( '6', 'finish', 'Quillgate wins overall, and Pellworth in grand touring by eight seconds.', true ),
+	),
+	'ended',
+	'hour'
 );
 
 gaffr_racing_demo_post(
-	'Solvane leads the Rally of the Seven Lakes by four tenths',
+	'Solvane leads the Orrinvale Rally by four tenths',
 	'racing-rally',
 	'Five stages remain, and the first two cars are almost level.',
 	gaffr_racing_demo_results(
 		'rally',
 		array(
-			'caption' => 'Rally of the Seven Lakes',
-			'note'    => 'Overall after stage 9 of 14',
+			'caption' => 'Orrinvale Rally',
+			'note'    => 'Overall after stage 9',
+			'total'   => '14',
 			'columns' => array( 'change', 'number', 'crew', 'car', 'time', 'gap', 'interval', 'penalty' ),
 			'rows'    => gaffr_racing_demo_rows(
 				'state change number name crew car time gap interval penalty',
@@ -325,7 +332,9 @@ out| |6|Osk Fenwarren|Pell Drummore |Varrick RX |Suspension| | |
 		array( 'SS7', 'stage', 'Ondaro wins stage 7 and leads by 6.1 seconds.', false ),
 		array( 'SS8', 'incident', 'Fenwarren hits a rock and stops with broken suspension. He can restart tomorrow.', true ),
 		array( 'SS9', 'stage', 'Solvane is fastest at Lake Orrin and takes the lead, by four tenths.', true ),
-	)
+	),
+	'live',
+	'stage'
 );
 
 $gaffr_racing_drivers                  = array(

@@ -13,9 +13,10 @@ It needs a Gaffr with the filter `gaffr_followers`.
 | [gaffr-racing.php](gaffr-racing.php) | Plugin header. Says so when Gaffr is missing. |
 | [includes/icons.php](includes/icons.php) | Draws the flags, the lights, the car and the rest. |
 | [includes/kinds.php](includes/kinds.php) | What can happen in a race: a label and an icon. |
-| [includes/sport.php](includes/sport.php) | The columns of a championship table. |
+| [includes/sport.php](includes/sport.php) | The columns of a championship table, and what a number in an entry is. |
 | [includes/columns.php](includes/columns.php) | The columns of a table of results, and the ways not to finish. |
 | [includes/results.php](includes/results.php) | The Race Results block on a page. |
+| [includes/progress.php](includes/progress.php) | The line above the results: the lap, the hour or the stage. |
 | [includes/follow.php](includes/follow.php) | How each entry of a live blog changes the results. |
 | [assets/table.js](assets/table.js) | Reads a pasted table. |
 | [assets/editor.js](assets/editor.js) | The Race Results block in the editor. |
@@ -34,13 +35,16 @@ What a page shows is made in PHP only. The editor has a plain grid of cells, and
 - **One block for all results.** A race, a session, a class and a stage differ only in their columns.
 - **Championships use Standings.** It sorts by points and remembers who moved. The team of a driver is a column with text, which goes under the name on a phone.
 - **Results follow the live blog** in the same post, through the filter `gaffr_followers` of Gaffr. The state is worked out each time: the table in the post, or the one that was last published with **Update Results**, and then every later entry in the order of publishing. Laps do not decide the order, because "Lap 23", "3 h 45" and "SS9" cannot be compared. An entry that came in while an editor worked on a new order counts on top of it.
-- **The end is saved with the post.** When the live blog is set to Ended, the open editor puts the current table into the block, and Save keeps it. Later entries still count, and earlier ones are in it already. Somebody who opens the post after the end has a button for that.
+- **The end is saved with the post.** When the live blog is set to Ended, the open editor puts the current table into the block, and Save keeps it. Later entries still count. When somebody corrects or deletes an earlier one, the editor is asked before the final results change. When the live blog goes on again, all entries count as before. Somebody who opens the post after the end has a button for the results.
+- **The line above the results never stays behind.** It has the lap of the latest entry, or the one that the editor has counted with the buttons of the live blog. After two minutes without a new lap readers see "Live". Nothing is estimated from the pace. An hour stays for an hour, and a stage until the next one. The pattern says which of the three a live blog counts, and an editor can change it in its settings.
+- **"Ended after 52 laps" needs an entry.** One with the last lap, or a Finish with a lap. Without it the line says "Ended", since a race can stop early. A red flag stands until a green flag, a start, a safety car or another lap.
+- **A lap above the total has no total.** One of the two is wrong, and the editor reads which numbers do not fit.
 - **Nothing is guessed.** An entry without a driver, with a name that two cars have, or with a place that is not there changes nothing, and the editor says why. "+1" and "5 s" are no places.
 - **An overtake gains places.** A car that loses some has a penalty or an incident, so that no reader sees Overtake for it. Both take a new place, and neither needs one.
 - **Somebody is always first.** When the leader goes out, the next car takes the place, also where positions were typed.
-- **Values go when they are no longer true.** A car that changes places loses its time, gap, interval and points, and so do those it passed. Their laps go when the order no longer fits them. The next car loses its interval. With a new leader all gaps go. When a car goes out, those behind it lose their points. A disqualified car loses the fastest lap. The next pasted order brings them back.
-- **A paste during the race comes into the table.** Cars are matched by number or name, also by a short one such as "A. Varnholt". Columns that the paste does not have stay, by the same rules as after an entry. Cars that it does not have stay too, and the editor chooses at once whether they are retired or removed. Before the race a paste replaces the table.
-- **A number alone is a lap.** It is saved as typed and shows as "Lap 23" in the language of the site.
+- **Values go when they are no longer true.** A car that changes places loses its time, gap and interval, and so do those it passed. Their laps go when the order no longer fits them. The next car loses its interval. With a new leader all gaps go. When a car with points changes places or goes out, the whole column goes, because the points of some cars would be read as those of all. The editor says why. A disqualified car loses the fastest lap. The next pasted order brings them back.
+- **A paste during the race comes into the table.** Cars are matched by number or name, also by a short one such as "A. Varnholt". Columns that the paste does not have stay, by the same rules as after an entry. Cars that it does not have stay too, and the editor chooses at once whether they are retired or removed. A car that was out and is at the end of the list stays out, and one click lets it run again. Headings stay as they are. Before the race a paste replaces the table.
+- **A number alone is a lap**, or an hour or a stage. It is saved as typed and shows as "Lap 23" in the language of the site.
 - **One table follows.** The first in the post, or the one that was chosen. Qualifying starts as typed, because it is over.
 - **Stages are pasted.** No single entry says what a stage did to twenty times.
 - **A paste needs headings.** The order of the columns differs from one series to the next, and a wrong guess is hard to see.
@@ -53,8 +57,8 @@ What a page shows is made in PHP only. The editor has a plain grid of cells, and
 
 These names are in posts and do not change:
 
-- the sport `racing`, the kinds and icons that start with `racing-`, and the columns `racing-team`, `racing-wins`, `racing-podiums` and `racing-dropped`
-- the block `gaffr-racing/results` and its attributes `source`, `liveblogId`, `followsSince`, `caption`, `note`, `rows`, `columns`, `labels` and `groupByClass`
+- the sport `racing`, the kinds and icons that start with `racing-`, and the columns `racing-team`, `racing-wins`, `racing-podiums` and `racing-dropped`, and what a live blog counts: `lap`, `hour` and `stage`
+- the block `gaffr-racing/results` and its attributes `source`, `liveblogId`, `followsSince`, `caption`, `note`, `total`, `rows`, `columns`, `labels`, `groupByClass` and `lostPoints`
 - in a row: `position`, `classPosition`, `state`, `fastest`, `name` and the columns in [includes/columns.php](includes/columns.php)
 - the states `dnf`, `dns`, `dsq`, `nc`, `dnq`, `wd` and `out`
 
