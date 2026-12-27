@@ -27,13 +27,29 @@
 	const { useMergeRefs, useRefEffect } = wp.compose;
 	const { useDispatch, useSelect } = wp.data;
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
+	const { decodeEntities } = wp.htmlEntities;
 	const { __, _n, sprintf } = wp.i18n;
 	const { store: noticesStore } = wp.notices;
 	const { Path, SVG } = wp.primitives;
-	const { fillCells, getCells, getPositions, readResults, toText } =
-		window.gaffrRacing;
-	const { attributes, columns: LABELS, states: STATES } =
-		window.gaffrRacingData;
+	const {
+		fillCells,
+		getCells,
+		getPositions,
+		isByClass,
+		isList,
+		isShown,
+		readResults,
+		setState,
+		tidyRow,
+		toText,
+	} = window.gaffrRacing;
+	// "columns" are in the language of the user, and "headings" in that of the site.
+	const {
+		attributes,
+		columns: { name: NAME, ...LABELS },
+		headings: HEADINGS,
+		states: STATES,
+	} = window.gaffrRacingData;
 	const ServerSideRender =
 		wp.serverSideRender.ServerSideRender ?? wp.serverSideRender;
 
@@ -61,16 +77,20 @@
 		'M6.87 6.87 17.13 17.13M4.75 12a7.25 7.25 0 1 0 14.5 0 7.25 7.25 0 1 0-14.5 0Z'
 	);
 
+	// What somebody without unfiltered_html saves has HTML entities.
+	const decode = ( value ) =>
+		typeof value === 'string' && value.includes( '&' )
+			? decodeEntities( value )
+			: value ?? '';
+
 	const getLabel = ( attributes, key ) =>
-		toText( attributes.labels?.[ key ] ) ||
-		LABELS[ key ] ||
-		__( 'Driver', 'gaffr-racing' );
+		toText( decode( attributes.labels?.[ key ] ) ) || HEADINGS[ key ];
 
 	const getOn = ( { columns } ) =>
 		Object.keys( LABELS ).filter( ( key ) => columns.includes( key ) );
 
-	// Headings are saved in the language of the post, so that what is saved without this
-	// plugin does not depend on who opens the editor.
+	// Headings are saved, so that they are there without this plugin, and do not depend on
+	// who opens the editor.
 	const withLabels = ( attributes ) => ( {
 		...attributes,
 		labels: Object.fromEntries(
@@ -93,7 +113,9 @@
 			[ 'change', 'number' ].includes( key )
 		);
 		return [
-			attributes.groupByClass ? 'classPosition' : 'position',
+			isByClass( attributes.rows, attributes.groupByClass )
+				? 'classPosition'
+				: 'position',
 			...first,
 			'name',
 			...on.filter( ( key ) => ! first.includes( key ) ),
@@ -159,6 +181,8 @@
 	function Edit( { attributes, setAttributes, isSelected } ) {
 		const { caption, columns, groupByClass, labels, note, rows } = attributes;
 		const { createNotice } = useDispatch( noticesStore );
+		const { __unstableMarkLastChangeAsPersistent: endUndoStep } =
+			useDispatch( blockEditorStore );
 		const isInPreview = useSelect(
 			( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
 			[]
@@ -167,20 +191,35 @@
 		const [ active, setActive ] = useState( 0 );
 		const node = useRef();
 		const nextCell = useRef( null );
+		const isNewStep = useRef( true );
 		const current = Math.min( active, rows.length - 1 );
 		const keys = getKeys( attributes );
 		const positions = getPositions( rows, groupByClass );
 
-		const change = ( next ) => {
-			const all = { ...attributes, ...next };
-			setAttributes( { ...next, labels: withLabels( all ).labels } );
+		// The editor joins changes of the same attributes into one step of undo, and here all
+		// cells are in one attribute. So a cell and a change of the rows start a new step.
+		const startStep = () => {
+			isNewStep.current = true;
 		};
-		const changeRow = ( index, values ) =>
-			change( {
-				rows: rows.map( ( row, at ) =>
-					at === index ? { ...row, ...values } : row
-				),
+		const set = ( next ) => {
+			if ( isNewStep.current ) {
+				endUndoStep();
+				isNewStep.current = false;
+			}
+			setAttributes( next );
+		};
+		const change = ( next ) =>
+			set( {
+				...next,
+				labels: withLabels( { ...attributes, ...next } ).labels,
 			} );
+		const changeAtOnce = ( next ) => {
+			startStep();
+			change( next );
+			startStep();
+		};
+		const replaceRow = ( index, next ) =>
+			rows.map( ( row, at ) => ( at === index ? next : row ) );
 		const focus = ( row, key ) => {
 			nextCell.current = row + '.' + key;
 		};
@@ -203,11 +242,16 @@
 			} );
 
 		const replaceBy = ( cells ) => {
-			const results = readResults( cells, labels );
+			const results = readResults( cells, {
+				...LABELS,
+				name: NAME,
+				...HEADINGS,
+				...labels,
+			} );
 			if ( ! results ) {
 				return false;
 			}
-			change( {
+			changeAtOnce( {
 				rows: results.rows,
 				columns: results.columns,
 				labels: { ...labels, ...results.labels },
@@ -249,12 +293,13 @@
 
 		const onPaste = ( event ) => {
 			const { clipboardData, target } = event;
-			const cells = getCells(
-				clipboardData.getData( 'text/html' ),
-				clipboardData.getData( 'text/plain' )
-			);
+			const html = clipboardData.getData( 'text/html' );
 			const [ row, key ] = target.dataset?.cell?.split( '.' ) ?? [];
-			if ( ! cells ) {
+			// Copied blocks are for the editor.
+			const cells = html.includes( '<!-- wp:' )
+				? null
+				: getCells( html, clipboardData.getData( 'text/plain' ) );
+			if ( ! cells || ( ! key && isList( cells ) ) ) {
 				if ( target.matches( 'input, textarea' ) ) {
 					event.stopPropagation();
 				}
@@ -274,7 +319,7 @@
 					keys.slice( keys.indexOf( key ) )
 				);
 			if ( next ) {
-				change( { rows: next } );
+				changeAtOnce( { rows: next } );
 			} else {
 				askForHeadings();
 			}
@@ -299,7 +344,7 @@
 				0,
 				groupByClass && near?.class ? { class: near.class } : {}
 			);
-			change( { rows: next } );
+			changeAtOnce( { rows: next } );
 			setActive( index );
 			focus( index, 'name' );
 		};
@@ -307,7 +352,7 @@
 			const next = [ ...rows ];
 			const [ row ] = next.splice( current, 1 );
 			next.splice( current + by, 0, row );
-			change( { rows: next } );
+			changeAtOnce( { rows: next } );
 			setActive( current + by );
 			focus( current + by, 'name' );
 			speak(
@@ -319,7 +364,9 @@
 			);
 		};
 		const removeRow = () => {
-			change( { rows: rows.filter( ( _, index ) => index !== current ) } );
+			changeAtOnce( {
+				rows: rows.filter( ( _, index ) => index !== current ),
+			} );
 			focus( Math.max( 0, current - 1 ), 'name' );
 		};
 
@@ -423,7 +470,9 @@
 							role: 'menuitemradio',
 							isActive: state === key,
 							onClick: () =>
-								changeRow( current, { state: key || undefined } ),
+								changeAtOnce( {
+									rows: replaceRow( current, setState( row, key ) ),
+								} ),
 						} ) ),
 					} )
 				),
@@ -498,7 +547,15 @@
 				settings,
 				el(
 					'div',
-					{ ...blockProps, className: 'gaffr-racing-preview ' + blockProps.className.replace( 'wp-block-gaffr-racing-results', '' ) },
+					{
+						...blockProps,
+						// The colors, padding and borders are on the block inside.
+						style: undefined,
+						className: blockProps.className
+							.split( ' ' )
+							.filter( ( name ) => ! /^(has-|wp-block-gaffr)/.test( name ) )
+							.join( ' ' ),
+					},
 					el( ServerSideRender, {
 						block: 'gaffr-racing/results',
 						attributes,
@@ -508,17 +565,21 @@
 			);
 		}
 
-		const getSize = ( key ) =>
-			Math.min(
-				key === 'crew' ? 30 : 24,
-				Math.max(
-					[ 'position', 'classPosition', 'change' ].includes( key )
-						? 3
-						: getCellLabel( attributes, key ).length,
-					...rows.map( ( item ) => toText( item[ key ] ).length ),
-					3
-				)
-			);
+		const sizes = Object.fromEntries(
+			keys.map( ( key ) => [
+				key,
+				Math.min(
+					key === 'crew' ? 30 : 24,
+					Math.max(
+						[ 'position', 'classPosition', 'change' ].includes( key )
+							? 3
+							: getCellLabel( attributes, key ).length,
+						...rows.map( ( item ) => toText( item[ key ] ).length ),
+						3
+					)
+				),
+			] )
+		);
 
 		return el(
 			Fragment,
@@ -527,21 +588,17 @@
 			settings,
 			el(
 				'div',
-				{
-					...blockProps,
-					className:
-						blockProps.className + ( isSelected ? ' is-edited' : '' ),
-				},
+				blockProps,
 				el( 'input', {
 					className:
 						'gaffr-racing-results__caption gaffr-racing-results__input',
 					type: 'text',
 					'aria-label': __( 'Title', 'gaffr-racing' ),
 					placeholder: __( 'Results', 'gaffr-racing' ),
-					value: caption,
+					value: decode( caption ),
 					disabled: isInPreview,
-					onChange: ( event ) =>
-						setAttributes( { caption: event.target.value } ),
+					onFocus: startStep,
+					onChange: ( event ) => set( { caption: event.target.value } ),
 				} ),
 				el( 'input', {
 					className:
@@ -552,10 +609,10 @@
 						'What these results are, such as After stage 4',
 						'gaffr-racing'
 					),
-					value: note,
+					value: decode( note ),
 					disabled: isInPreview,
-					onChange: ( event ) =>
-						setAttributes( { note: event.target.value } ),
+					onFocus: startStep,
+					onChange: ( event ) => set( { note: event.target.value } ),
 				} ),
 				el(
 					'div',
@@ -601,14 +658,13 @@
 														__( 'Heading: %s', 'gaffr-racing' ),
 														getLabel( attributes, key )
 													),
-													size: getSize( key ),
-													placeholder:
-														LABELS[ key ] ??
-														__( 'Driver', 'gaffr-racing' ),
-													value: labels[ key ] ?? '',
+													size: sizes[ key ],
+													placeholder: HEADINGS[ key ],
+													value: decode( labels[ key ] ),
 													disabled: isInPreview,
+													onFocus: startStep,
 													onChange: ( event ) =>
-														setAttributes( {
+														set( {
 															labels: {
 																...labels,
 																[ key ]: event.target.value,
@@ -660,18 +716,35 @@
 													getCellLabel( attributes, key ),
 													index + 1
 												),
-												size: getSize( key ),
+												size: sizes[ key ],
 												placeholder: automatic || '–',
 												// Not trimmed, or a space at the end could not be typed.
-												value: item[ key ] ?? '',
+												value: decode( item[ key ] ),
 												disabled: isInPreview,
-												onFocus: () => setActive( index ),
+												onFocus: () => {
+													startStep();
+													setActive( index );
+												},
+												onBlur: () => {
+													const tidy = tidyRow( item );
+													if (
+														JSON.stringify( tidy ) !==
+														JSON.stringify( item )
+													) {
+														change( {
+															rows: replaceRow( index, tidy ),
+														} );
+													}
+												},
 												onKeyDown: ( event ) =>
 													onKeyDown( event, index, key ),
 												onChange: ( event ) =>
-													changeRow( index, {
-														[ key ]:
-															event.target.value || undefined,
+													change( {
+														rows: replaceRow( index, {
+															...item,
+															[ key ]:
+																event.target.value || undefined,
+														} ),
 													} ),
 											} ),
 											key === 'name' &&
@@ -703,10 +776,16 @@
 	 * @param {Object} props.attributes Block attributes.
 	 */
 	function save( { attributes } ) {
-		const { caption, columns, groupByClass, labels, note, rows } = attributes;
-		if ( ! rows.length ) {
+		const { columns, groupByClass, labels, rows } = attributes;
+		const shown = rows.filter( isShown );
+		if ( ! shown.length ) {
 			return null;
 		}
+		const text = ( value ) => toText( decode( value ) );
+		const title = [ attributes.caption, attributes.note ]
+			.map( text )
+			.filter( Boolean )
+			.join( '. ' );
 		const keys = Object.keys( {
 			number: 1,
 			name: 1,
@@ -729,7 +808,7 @@
 			penalty: 1,
 			points: 1,
 		} ).filter( ( key ) => key === 'name' || columns.includes( key ) );
-		const positions = getPositions( rows, groupByClass );
+		const positions = getPositions( shown, groupByClass );
 		return el(
 			'figure',
 			useBlockProps.save(),
@@ -744,37 +823,31 @@
 						null,
 						el( 'th', null ),
 						keys.map( ( key ) =>
-							el( 'th', { key }, toText( labels[ key ] ) )
+							el( 'th', { key }, text( labels[ key ] ) )
 						)
 					)
 				),
 				el(
 					'tbody',
 					null,
-					rows.map( ( row, index ) =>
+					shown.map( ( row, index ) =>
 						el(
 							'tr',
 							{ key: index },
 							el(
 								'td',
 								null,
-								positions[ index ] ||
+								text( positions[ index ] ) ||
 									toText( row.state ).toUpperCase()
 							),
 							keys.map( ( key ) =>
-								el( 'td', { key }, toText( row[ key ] ) )
+								el( 'td', { key }, text( row[ key ] ) )
 							)
 						)
 					)
 				)
 			),
-			caption || note
-				? el(
-						'figcaption',
-						null,
-						[ caption, note ].filter( Boolean ).join( '. ' )
-				  )
-				: null
+			title ? el( 'figcaption', null, title ) : null
 		);
 	}
 

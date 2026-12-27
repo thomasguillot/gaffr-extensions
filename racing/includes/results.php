@@ -17,6 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 const GAFFR_RACING_STEPS = array( 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 44, 48, 52, 56, 60, 66, 72, 80 );
 
 /**
+ * Longest text next to the name that stays on one line. A time has up to 11 characters, and
+ * a reason for a retirement can have more.
+ */
+const GAFFR_RACING_LONG = 11;
+
+/**
  * Read a text of a row or of the attributes.
  *
  * @param mixed      $source Row or attributes.
@@ -25,18 +31,29 @@ const GAFFR_RACING_STEPS = array( 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38
  */
 function gaffr_racing_text( $source, $key ) {
 	$value = is_array( $source ) ? $source[ $key ] ?? '' : '';
-	return is_string( $value ) || is_int( $value ) || is_float( $value ) ? trim( (string) $value ) : '';
+	// What somebody without unfiltered_html saves has HTML entities.
+	return is_string( $value ) || is_int( $value ) || is_float( $value ) ? trim( html_entity_decode( (string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) : '';
 }
 
 /**
- * Get the rows that can show: those with a name or a number.
+ * Whether a row can show: one with a name or a number.
+ *
+ * @param mixed $row Row.
+ * @return bool
+ */
+function gaffr_racing_is_shown( $row ) {
+	return '' !== gaffr_racing_text( $row, 'name' ) . gaffr_racing_text( $row, 'number' );
+}
+
+/**
+ * Get the rows that can show.
  *
  * @param array $attributes Block attributes.
  * @return array[]
  */
 function gaffr_racing_get_rows( $attributes ) {
 	$rows = is_array( $attributes['rows'] ?? null ) ? $attributes['rows'] : array();
-	return array_values( array_filter( $rows, static fn( $row ) => '' !== gaffr_racing_text( $row, 'name' ) . gaffr_racing_text( $row, 'number' ) ) );
+	return array_values( array_filter( $rows, 'gaffr_racing_is_shown' ) );
 }
 
 /**
@@ -51,6 +68,19 @@ function gaffr_racing_get_state( $row ) {
 }
 
 /**
+ * Whether the rows are divided by class: only once one of them has a class.
+ *
+ * Mirrored in assets/table.js.
+ *
+ * @param array[] $rows           Rows.
+ * @param bool    $group_by_class Whether the block is set to it.
+ * @return bool
+ */
+function gaffr_racing_is_by_class( $rows, $group_by_class ) {
+	return $group_by_class && array_filter( $rows, static fn( $row ) => gaffr_racing_is_shown( $row ) && '' !== gaffr_racing_text( $row, 'class' ) );
+}
+
+/**
  * Get the position of each row: as typed, or else counted.
  *
  * The rows are in the order of the result. One that did not finish has a position only
@@ -58,17 +88,18 @@ function gaffr_racing_get_state( $row ) {
  *
  * Mirrored in assets/table.js. tests/positions.json has the cases for both.
  *
- * @param array[] $rows     Rows.
- * @param bool    $by_class Whether to count each class by itself.
+ * @param array[] $rows           Rows.
+ * @param bool    $group_by_class Whether to count each class by itself, if there are any.
  * @return string[] Keyed as the rows. Empty for no position.
  */
-function gaffr_racing_get_positions( $rows, $by_class ) {
+function gaffr_racing_get_positions( $rows, $group_by_class ) {
+	$by_class  = gaffr_racing_is_by_class( $rows, $group_by_class );
 	$counts    = array();
 	$positions = array();
 	foreach ( $rows as $index => $row ) {
 		$class = $by_class ? gaffr_racing_text( $row, 'class' ) : '';
 		$typed = gaffr_racing_text( $row, $by_class ? 'classPosition' : 'position' );
-		if ( '' === $typed && '' !== gaffr_racing_get_state( $row ) ) {
+		if ( ! gaffr_racing_is_shown( $row ) || ( '' === $typed && '' !== gaffr_racing_get_state( $row ) ) ) {
 			$positions[ $index ] = '';
 			continue;
 		}
@@ -118,10 +149,15 @@ function gaffr_racing_get_seconds( $text ) {
  *
  * @param array[] $rows Rows.
  * @return int[] Their keys. More than one only when they have the same time, and none when
- *               a single row has a time, since there is nothing to compare it with.
+ *               a single row has a time, since there is nothing to compare it with, or when
+ *               one of them cannot be read, since it could be the fastest.
  */
 function gaffr_racing_get_fastest( $rows ) {
-	$times = array_filter( array_map( static fn( $row ) => gaffr_racing_get_seconds( gaffr_racing_text( $row, 'best' ) ), $rows ) );
+	$laps  = array_filter( array_map( static fn( $row ) => gaffr_racing_text( $row, 'best' ), $rows ), 'strlen' );
+	$times = array_map( 'gaffr_racing_get_seconds', $laps );
+	if ( in_array( null, $times, true ) ) {
+		return array();
+	}
 	return count( $times ) > 1 ? array_keys( $times, min( $times ), true ) : array();
 }
 
@@ -171,10 +207,10 @@ function gaffr_racing_get_room( $rows, $shown, $lead ) {
 				$width += 2.2;
 				continue;
 			}
-			$text = $longest( $key );
-			if ( $key === $lead ) {
-				// The time of the leader stands in for a gap, and long reasons wrap.
-				$text = min( 11, 'gap' === $key ? max( $text, $longest( 'time' ) ) : $text );
+			// The time of the leader stands in for a gap.
+			$text = 'gap' === $key ? max( $longest( $key ), $longest( 'time' ) ) : $longest( $key );
+			if ( in_array( $key, array( 'gap', 'time' ), true ) ) {
+				$text = min( GAFFR_RACING_LONG, $text );
 			}
 			$width += 0.8 + ( $shown[ $key ][2] ? 0.5 : 0.54 ) * max( $text, mb_strlen( $shown[ $key ][0] ) );
 		}
@@ -235,14 +271,14 @@ function gaffr_racing_render_state( $state ) {
 }
 
 /**
- * Render what stands in for a gap in a narrow table: the leader has none, and a car that is
+ * Get what stands in for a gap in a narrow table: the leader has none, and a car that is
  * out has the reason in place of a time.
  *
  * @param array $row  Row.
  * @param int[] $room See gaffr_racing_get_room().
- * @return string HTML. Hidden from the width at which the column itself shows.
+ * @return string[] Column and unescaped text. Empty for nothing.
  */
-function gaffr_racing_render_instead( $row, $room ) {
+function gaffr_racing_get_instead( $row, $room ) {
 	foreach ( array( 'time', 'laps' ) as $key ) {
 		$text = isset( $room[ $key ] ) ? gaffr_racing_get_cell( $row, $key ) : '';
 		if ( '' === $text ) {
@@ -252,9 +288,9 @@ function gaffr_racing_render_instead( $row, $room ) {
 			/* translators: %s: number of laps. */
 			$text = sprintf( _n( '%s lap', '%s laps', (int) $text, 'gaffr-racing' ), number_format_i18n( (int) $text ) );
 		}
-		return '<span class="gaffr-racing-results__until--' . $room[ $key ] . '">' . esc_html( $text ) . '</span>';
+		return array( $key, $text );
 	}
-	return '';
+	return array();
 }
 
 /**
@@ -270,7 +306,7 @@ function gaffr_racing_render_results( $attributes ) {
 	}
 
 	$labels   = $attributes['labels'] ?? array();
-	$by_class = ! empty( $attributes['groupByClass'] ) && array_filter( $rows, static fn( $row ) => '' !== gaffr_racing_text( $row, 'class' ) );
+	$by_class = gaffr_racing_is_by_class( $rows, ! empty( $attributes['groupByClass'] ) );
 	$on       = array_filter( (array) ( $attributes['columns'] ?? array() ), 'is_string' );
 	$shown    = array_intersect_key( gaffr_racing_get_columns(), array_flip( $on ) );
 	$has_crew = isset( $shown['crew'] );
@@ -296,7 +332,7 @@ function gaffr_racing_render_results( $attributes ) {
 		$shown[ $key ][0] = '' === $label ? $column[0] : $label;
 	}
 
-	$lead    = current( array_intersect( array( 'gap', 'time', 'points' ), array_keys( $shown ) ) );
+	$lead    = current( array_intersect( array( 'gap', 'time', 'points', 'part5', 'part4', 'part3', 'part2', 'part1' ), array_keys( $shown ) ) );
 	$lead    = false === $lead ? '' : $lead;
 	$room    = gaffr_racing_get_room( $rows, $shown, $lead );
 	$classes = array();
@@ -336,12 +372,21 @@ function gaffr_racing_render_results( $attributes ) {
 		foreach ( $members as $index => $row ) {
 			$cells = array();
 			foreach ( $shown as $key => $column ) {
-				$text = 'change' === $key ? gaffr_racing_render_change( $changes[ $index ] ) : esc_html( gaffr_racing_get_cell( $row, $key ) );
-				if ( 'gap' === $key && '' === $text ) {
-					$text = gaffr_racing_render_instead( $row, $room );
+				if ( 'change' === $key ) {
+					$cells[ $key ] = sprintf( '<td class="%1$s">%2$s</td>', esc_attr( $classes[ $key ] ), gaffr_racing_render_change( $changes[ $index ] ) );
+					continue;
 				}
-				$is_words      = $key === $lead && ! preg_match( '/\d/', $text );
-				$cells[ $key ] = sprintf( '<td class="%1$s">%2$s</td>', esc_attr( $classes[ $key ] . ( $is_words ? ' is-words' : '' ) ), $text );
+				$text    = gaffr_racing_get_cell( $row, $key );
+				$instead = 'gap' === $key && '' === $text ? gaffr_racing_get_instead( $row, $room ) : array();
+				$text    = $instead ? $instead[1] : $text;
+				$is_long = in_array( $key, array( 'gap', 'time' ), true ) && mb_strlen( $text ) > GAFFR_RACING_LONG;
+				// Isolated, so that "+1 lap" reads the same in a page from right to left.
+				$cells[ $key ] = sprintf(
+					'<td class="%1$s"><bdi%2$s>%3$s</bdi></td>',
+					esc_attr( $classes[ $key ] . ( $is_long ? ' is-long' : '' ) ),
+					$instead ? ' class="gaffr-racing-results__until--' . $room[ $instead[0] ] . '"' : '',
+					esc_html( $text )
+				);
 			}
 			$state = gaffr_racing_get_state( $row );
 			$mark  = '';
@@ -398,20 +443,48 @@ function gaffr_racing_register_results() {
 	wp_register_script(
 		'gaffr-racing-editor',
 		plugins_url( 'assets/editor.js', $plugin ),
-		array( 'gaffr-racing-table', 'wp-a11y', 'wp-block-editor', 'wp-blocks', 'wp-components', 'wp-compose', 'wp-data', 'wp-element', 'wp-i18n', 'wp-notices', 'wp-primitives', 'wp-server-side-render' ),
+		array( 'gaffr-racing-table', 'wp-a11y', 'wp-block-editor', 'wp-blocks', 'wp-components', 'wp-compose', 'wp-data', 'wp-element', 'wp-html-entities', 'wp-i18n', 'wp-notices', 'wp-primitives', 'wp-server-side-render' ),
 		$version,
 		true
 	);
 	wp_set_script_translations( 'gaffr-racing-editor', 'gaffr-racing', dirname( __DIR__ ) . '/languages' );
-	$block = register_block_type( dirname( __DIR__ ) . '/block.json', array( 'render_callback' => 'gaffr_racing_render_results' ) );
-	if ( $block && is_admin() ) {
-		$data = array(
-			'attributes' => $block->attributes,
-			'columns'    => array_map( static fn( $column ) => $column[0], gaffr_racing_get_columns() ),
-			'states'     => gaffr_racing_get_states(),
-		);
-		wp_add_inline_script( 'gaffr-racing-editor', 'window.gaffrRacingData = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';', 'before' );
-	}
+	register_block_type( dirname( __DIR__ ) . '/block.json', array( 'render_callback' => 'gaffr_racing_render_results' ) );
 }
 // After Gaffr has registered its blocks.
 add_action( 'init', 'gaffr_racing_register_results', 20 );
+
+/**
+ * Run a function in the language of the site.
+ *
+ * The admin is in the language of the user. What is saved in a post is for its readers.
+ *
+ * @param callable $callback Function.
+ * @return mixed What it returns.
+ */
+function gaffr_racing_in_site_language( $callback ) {
+	$is_switched = determine_locale() !== get_locale() && switch_to_locale( get_locale() );
+	$result      = $callback();
+	if ( $is_switched ) {
+		restore_previous_locale();
+	}
+	return $result;
+}
+
+/**
+ * Pass the columns and states to the editor script.
+ */
+function gaffr_racing_editor_data() {
+	$block = WP_Block_Type_Registry::get_instance()->get_registered( 'gaffr-racing/results' );
+	if ( ! $block ) {
+		return;
+	}
+	$get_labels = static fn() => array( 'name' => __( 'Driver', 'gaffr-racing' ) ) + array_map( static fn( $column ) => $column[0], gaffr_racing_get_columns() );
+	$data       = array(
+		'attributes' => $block->attributes,
+		'columns'    => $get_labels(),
+		'headings'   => gaffr_racing_in_site_language( $get_labels ),
+		'states'     => gaffr_racing_get_states(),
+	);
+	wp_add_inline_script( 'gaffr-racing-editor', 'window.gaffrRacingData = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';', 'before' );
+}
+add_action( 'enqueue_block_editor_assets', 'gaffr_racing_editor_data' );

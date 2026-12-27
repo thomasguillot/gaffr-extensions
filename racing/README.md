@@ -32,7 +32,7 @@ What a page shows is made in PHP only. The editor has a plain grid of cells, and
 - **Championships use Standings.** It sorts by points and remembers who moved. It has no column for the team of a driver, for the reason above.
 - **Results are typed or pasted.** No entry of a live blog changes them. The line under the title says what they are, such as "After stage 9".
 - **A paste needs headings.** The order of the columns differs from one series to the next, and a wrong guess is hard to see.
-- **Positions are counted** unless they are typed, so a row can move. A typed one is for ties and for cars that were classified without finishing.
+- **Positions are counted** unless they are typed, so a row can move. A typed one is for ties and for cars that were classified without finishing. Rows without a name or number do not count, on the page, in the editor and in the saved table alike.
 - **Places gained follow from the grid**, and only over the whole race. In a class, or from one stage to the next, type them.
 - **No kind has points or a team.** Gaffr has two sides, and a race does not.
 - **One car for both safety cars.** The label next to it says which one it is.
@@ -64,7 +64,14 @@ WP_TESTS_DIR=/path/to/tests/phpunit GAFFR_DIR=/path/to/gaffr composer test
 
 Run them in the root of the repository. The [README of Gaffr Rugby](../rugby/README.md#tests) says what they need.
 
-The browser test pastes tables, types in cells, saves a post and opens it again, and checks the demo with axe-core. It needs a throwaway site with both plugins active and the demo content:
+[tests/paste.mjs](tests/paste.mjs) reads what spreadsheets and web pages put on the clipboard. It needs a browser and no site. Where its tables are from is in [tests/clipboard](tests/clipboard/README.md):
+
+```bash
+npm install
+node racing/tests/paste.mjs
+```
+
+The other browser test pastes tables, types in cells, saves a post and opens it again, and checks the demo with axe-core. It needs a throwaway site with both plugins active and the demo content:
 
 ```bash
 npm install
@@ -79,7 +86,7 @@ The plugin is in English. After a change of a text, write the template again in 
 wp i18n make-pot racing racing/languages/gaffr-racing.pot --slug=gaffr-racing --exclude=demo,tests --headers='{"Report-Msgid-Bugs-To":"https://github.com/thomasguillot/gaffr-extensions/issues"}'
 ```
 
-The headings of a table are saved in the post, so they stay in the language they were added in.
+The headings of a table are saved in the post, in the language of the site, whatever language the editor uses.
 
 ## Demo
 

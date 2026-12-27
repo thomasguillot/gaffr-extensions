@@ -65,6 +65,34 @@ function gaffr_racing_standings( $caption, $name ) {
 }
 
 /**
+ * Get what the patterns put in a post.
+ *
+ * @return string[] Blocks, keyed by the slug of the pattern.
+ */
+function gaffr_racing_pattern_contents() {
+	$liveblog = gaffr_racing_block( 'gaffr/liveblog', gaffr_racing_attributes( 'gaffr/liveblog' ) );
+	return array(
+		'race'         => gaffr_racing_paragraph( __( 'Who won, and where was the race decided?', 'gaffr-racing' ) )
+			. gaffr_racing_results_block( 'race', __( 'Race results', 'gaffr-racing' ) )
+			. gaffr_racing_heading( __( 'As it happened', 'gaffr-racing' ) )
+			. $liveblog
+			. gaffr_racing_heading( __( 'Qualifying', 'gaffr-racing' ) )
+			. gaffr_racing_results_block( 'qualifying', __( 'Qualifying results', 'gaffr-racing' ) ),
+		'endurance'    => gaffr_racing_paragraph( __( 'Who leads each class, and what changed in the last hour?', 'gaffr-racing' ) )
+			. gaffr_racing_results_block( 'endurance', __( 'Results by class', 'gaffr-racing' ) )
+			. gaffr_racing_heading( __( 'Hour by hour', 'gaffr-racing' ) )
+			. $liveblog,
+		'rally'        => gaffr_racing_paragraph( __( 'Who leads, and by how much?', 'gaffr-racing' ) )
+			. gaffr_racing_results_block( 'rally', __( 'Overall classification', 'gaffr-racing' ) )
+			. gaffr_racing_results_block( 'rally', __( 'Stage times', 'gaffr-racing' ) )
+			. gaffr_racing_heading( __( 'Stage by stage', 'gaffr-racing' ) )
+			. $liveblog,
+		'championship' => gaffr_racing_standings( __( 'Drivers', 'gaffr-racing' ), __( 'Driver', 'gaffr-racing' ) )
+			. gaffr_racing_standings( __( 'Teams', 'gaffr-racing' ), __( 'Team', 'gaffr-racing' ) ),
+	);
+}
+
+/**
  * Register the patterns, once the blocks are there.
  */
 function gaffr_racing_patterns() {
@@ -73,43 +101,14 @@ function gaffr_racing_patterns() {
 	}
 	register_block_pattern_category( 'gaffr-racing', array( 'label' => __( 'Racing', 'gaffr-racing' ) ) );
 
-	$liveblog = gaffr_racing_block( 'gaffr/liveblog', gaffr_racing_attributes( 'gaffr/liveblog' ) );
+	$contents = gaffr_racing_in_site_language( 'gaffr_racing_pattern_contents' );
 	$patterns = array(
-		'race'         => array(
-			__( 'Race Coverage', 'gaffr-racing' ),
-			__( 'The story of a circuit race, its results and qualifying, and a live blog.', 'gaffr-racing' ),
-			gaffr_racing_paragraph( __( 'Who won, and where was the race decided?', 'gaffr-racing' ) )
-				. gaffr_racing_results_block( 'race', __( 'Race results', 'gaffr-racing' ) )
-				. gaffr_racing_heading( __( 'As it happened', 'gaffr-racing' ) )
-				. $liveblog
-				. gaffr_racing_heading( __( 'Qualifying', 'gaffr-racing' ) )
-				. gaffr_racing_results_block( 'qualifying', __( 'Qualifying results', 'gaffr-racing' ) ),
-		),
-		'endurance'    => array(
-			__( 'Endurance Race Coverage', 'gaffr-racing' ),
-			__( 'A race with classes: the story, a ranking for each class and a live blog.', 'gaffr-racing' ),
-			gaffr_racing_paragraph( __( 'Who leads each class, and what changed in the last hour?', 'gaffr-racing' ) )
-				. gaffr_racing_results_block( 'endurance', __( 'Results by class', 'gaffr-racing' ) )
-				. gaffr_racing_heading( __( 'Hour by hour', 'gaffr-racing' ) )
-				. $liveblog,
-		),
-		'rally'        => array(
-			__( 'Rally Coverage', 'gaffr-racing' ),
-			__( 'The overall classification, the last stage and a live blog.', 'gaffr-racing' ),
-			gaffr_racing_paragraph( __( 'Who leads, and by how much?', 'gaffr-racing' ) )
-				. gaffr_racing_results_block( 'rally', __( 'Overall classification', 'gaffr-racing' ) )
-				. gaffr_racing_results_block( 'rally', __( 'Stage times', 'gaffr-racing' ) )
-				. gaffr_racing_heading( __( 'Stage by stage', 'gaffr-racing' ) )
-				. $liveblog,
-		),
-		'championship' => array(
-			__( 'Racing Championship Tables', 'gaffr-racing' ),
-			__( 'Points and wins of the drivers and of the teams.', 'gaffr-racing' ),
-			gaffr_racing_standings( __( 'Drivers', 'gaffr-racing' ), __( 'Driver', 'gaffr-racing' ) )
-				. gaffr_racing_standings( __( 'Teams', 'gaffr-racing' ), __( 'Team', 'gaffr-racing' ) ),
-		),
+		'race'         => array( __( 'Race Coverage', 'gaffr-racing' ), __( 'The story of a circuit race, its results and qualifying, and a live blog.', 'gaffr-racing' ) ),
+		'endurance'    => array( __( 'Endurance Race Coverage', 'gaffr-racing' ), __( 'A race with classes: the story, a ranking for each class and a live blog.', 'gaffr-racing' ) ),
+		'rally'        => array( __( 'Rally Coverage', 'gaffr-racing' ), __( 'The overall classification, the last stage and a live blog.', 'gaffr-racing' ) ),
+		'championship' => array( __( 'Racing Championship Tables', 'gaffr-racing' ), __( 'Points and wins of the drivers and of the teams.', 'gaffr-racing' ) ),
 	);
-	foreach ( $patterns as $slug => list( $title, $description, $content ) ) {
+	foreach ( $patterns as $slug => list( $title, $description ) ) {
 		register_block_pattern(
 			'gaffr-racing/' . $slug,
 			array(
@@ -117,7 +116,7 @@ function gaffr_racing_patterns() {
 				'description' => $description,
 				'categories'  => array( 'gaffr-racing' ),
 				'postTypes'   => array( 'post', 'page' ),
-				'content'     => $content,
+				'content'     => $contents[ $slug ],
 			)
 		);
 	}

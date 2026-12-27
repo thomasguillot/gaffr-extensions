@@ -231,6 +231,53 @@ check(
 	JSON.stringify( filled )
 );
 
+const undo = async () => {
+	await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).undo() );
+	return ( await getBlock( page ) ).rows;
+};
+await cell( 0, 'points' ).click();
+await paste( cell( 0, 'points' ), { 'text/plain': '25\n\n16\n' } );
+const points = ( await getBlock( page ) ).rows.map( ( row ) => row.points );
+check(
+	'One column fills one column, with its gaps',
+	points.slice( 0, 4 ).join() === '25,,16,12',
+	points
+);
+check(
+	'Undo takes back only what was pasted',
+	( await undo() )[ 0 ].points === '26' &&
+		( await getBlock( page ) ).rows[ 1 ].time === '+2.200'
+);
+
+await cell( 0, 'laps' ).click();
+await page.keyboard.press( 'ControlOrMeta+a' );
+await page.keyboard.type( '9' );
+await cell( 1, 'laps' ).click();
+await page.keyboard.press( 'ControlOrMeta+a' );
+await page.keyboard.type( '8' );
+await page.mouse.move( 300, 300 );
+await page.mouse.move( 340, 340 );
+await page.getByRole( 'button', { name: 'Edit table' } ).click();
+await page.getByRole( 'menuitem', { name: 'Delete row' } ).click();
+const steps = [ await undo(), await undo(), await undo() ].map( ( rows ) =>
+	[ rows.length, rows[ 0 ].laps, rows[ 1 ].laps ].join()
+);
+check(
+	'Each cell and each change of the rows is a step of undo',
+	steps.join( ' ' ) === '5,9,8 5,9,52 5,52,52',
+	steps
+);
+
+await cell( 3, 'position' ).fill( 'DNF' );
+await cell( 0, 'name' ).click();
+const typed = ( await getBlock( page ) ).rows[ 3 ];
+check(
+	'A state typed as a position becomes the status',
+	typed.state === 'dnf' && ! typed.position,
+	JSON.stringify( typed )
+);
+await undo();
+
 await cell( 4, 'name' ).click();
 await page.keyboard.press( 'Tab' );
 check(
@@ -291,6 +338,30 @@ check(
 		saved.content
 	) && saved.content.includes( 'Thornmere &lt;200>' ),
 	saved.content
+);
+await page.evaluate( ( name ) => {
+	const { getBlocksByName } = window.wp.data.select( 'core/block-editor' );
+	window.wp.data
+		.dispatch( 'core/block-editor' )
+		.selectBlock( getBlocksByName( name )[ 0 ] );
+}, RESULTS );
+const getId = () =>
+	page.evaluate(
+		( name ) =>
+			window.wp.data
+				.select( 'core/block-editor' )
+				.getBlocksByName( name )[ 0 ],
+		RESULTS
+	);
+const copied = await getId();
+await wrapper.focus();
+await page.keyboard.press( 'ControlOrMeta+c' );
+await page.keyboard.press( 'ControlOrMeta+v' );
+await page.waitForTimeout( 500 );
+check(
+	'A copied block is pasted by the editor, which puts it in place of the selected one',
+	( await getId() ) !== copied &&
+		( await getBlock( page ) ).caption === 'Thornmere <200>'
 );
 await page.close();
 
@@ -380,6 +451,32 @@ for ( const width of [ 320, 390, 1440 ] ) {
 					)
 			);
 			check( 'Numbers stay on one line: ' + name, isOnOneLine );
+			const isAligned = await reader.evaluate( () =>
+				[ ...document.querySelectorAll( '.gaffr-racing-results__table' ) ].every(
+					( table ) => {
+						const names = [
+							...table.querySelectorAll( '.gaffr-racing-results__name' ),
+						].map( ( element ) => element.clientWidth );
+						const [ head, row ] = [
+							...table.querySelectorAll(
+								'thead tr, .gaffr-racing-results__row'
+							),
+						];
+						return (
+							Math.min( ...names ) > 80 &&
+							[ ...row.children ].every(
+								( element, index ) =>
+									getComputedStyle( element ).textAlign ===
+									getComputedStyle( head.children[ index ] ).textAlign
+							)
+						);
+					}
+				)
+			);
+			check(
+				'Names have room, and columns line up with their headings: ' + name,
+				isAligned
+			);
 			await reader.addScriptTag( { path: axe } );
 			const found = await reader.evaluate( async () => {
 				const { violations } = await window.axe.run( {

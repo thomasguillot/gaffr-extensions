@@ -79,7 +79,7 @@ function gaffr_racing_variations( $variations, $block_type ) {
 			'title'      => $titles[ $block_type->name ],
 			'keywords'   => $keywords,
 			'scope'      => array( 'inserter' ),
-			'attributes' => gaffr_racing_attributes( $block_type->name ),
+			'attributes' => gaffr_racing_in_site_language( static fn() => gaffr_racing_attributes( $block_type->name ) ),
 			'isActive'   => array( 'sport' ),
 		);
 	}
@@ -91,7 +91,7 @@ function gaffr_racing_variations( $variations, $block_type ) {
 			'endurance'  => array( __( 'Endurance Results', 'gaffr-racing' ), __( 'Display a race with a ranking for each class.', 'gaffr-racing' ) ),
 			'rally'      => array( __( 'Rally Results', 'gaffr-racing' ), __( 'Display the times of a stage or of the whole rally.', 'gaffr-racing' ) ),
 		);
-		foreach ( gaffr_racing_results_attributes() as $name => $attributes ) {
+		foreach ( gaffr_racing_in_site_language( 'gaffr_racing_results_attributes' ) as $name => $attributes ) {
 			$variations[] = array(
 				'name'        => $name,
 				'title'       => $results[ $name ][0],

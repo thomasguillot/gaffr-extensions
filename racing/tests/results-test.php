@@ -232,7 +232,7 @@ class Gaffr_Racing_Results_Test extends WP_UnitTestCase {
 		);
 		$this->assertStringContainsString( '<th scope="col" class="gaffr-racing-results__gap">', $html );
 		$this->assertMatchesRegularExpression( '/<th scope="col" class="gaffr-racing-results__time gaffr-racing-results__from--(\d+)">/', $html );
-		$this->assertMatchesRegularExpression( '/<span class="gaffr-racing-results__until--\d+">1:21:32.9</', $html );
+		$this->assertMatchesRegularExpression( '/<bdi class="gaffr-racing-results__until--\d+">1:21:32\.9</', $html );
 	}
 
 	/**
@@ -266,6 +266,69 @@ class Gaffr_Racing_Results_Test extends WP_UnitTestCase {
 			preg_match_all( '/@container \(inline-size ' . $sign . ' (\d+)em\) \{\s+\.gaffr-racing-results__' . $name . '--\1 \{/', $css, $found );
 			$this->assertSame( GAFFR_RACING_STEPS, array_map( 'intval', $found[1] ) );
 		}
+	}
+
+	/**
+	 * A lap that cannot be read could be the fastest, so none gets the mark.
+	 */
+	public function test_no_fastest_lap_when_one_is_unclear() {
+		$laps = static fn( ...$texts ) => gaffr_racing_get_fastest( array_map( static fn( $text ) => array( 'best' => $text ), $texts ) );
+		$this->assertSame( array( 1 ), $laps( '1:21.0', '1:20.1', '' ) );
+		$this->assertSame( array(), $laps( '1:20.1 (44)', '1:21.0', '1:22.0' ) );
+	}
+
+	/**
+	 * Only a long reason wraps, whatever is in it.
+	 */
+	public function test_long_reasons_wrap() {
+		$html = $this->render(
+			array(
+				'columns' => array( 'time' ),
+				'rows'    => array(
+					array(
+						'name' => 'Varnholt',
+						'time' => '1:31:07.482',
+					),
+					array(
+						'name'  => 'Torvill',
+						'state' => 'dnf',
+						'time'  => "Driver's back on stage 4",
+					),
+				),
+			)
+		);
+		$this->assertSame( 1, substr_count( $html, 'is-long' ) );
+		$this->assertStringContainsString( 'is-long"><bdi>Driver&#039;s back on stage 4<', $html );
+	}
+
+	/**
+	 * What an author saves has HTML entities, and shows the same.
+	 */
+	public function test_text_of_an_author() {
+		$rows = $this->get_rows( array( 'rows' => array( array( 'name' => 'Brown &amp; Sons' ) ) ) );
+		$this->assertSame( '1|Brown & Sons', $rows[1] );
+	}
+
+	/**
+	 * Headings that are saved are in the language of the site, and not of the user.
+	 */
+	public function test_saved_headings_are_in_the_language_of_the_site() {
+		$translate = static fn( $text, $original, $domain ) => 'gaffr-racing' === $domain && 'Driver' === $original && 'de_DE' === determine_locale() ? 'Fahrer' : $text;
+		add_filter( 'gettext', $translate, 10, 3 );
+		add_filter( 'get_available_languages', static fn() => array( 'de_DE' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		update_user_meta( get_current_user_id(), 'locale', 'de_DE' );
+		set_current_screen( 'post' );
+		$this->assertSame( 'Fahrer', __( 'Driver', 'gaffr-racing' ) );
+
+		gaffr_racing_editor_data();
+		$type       = WP_Block_Type_Registry::get_instance()->get_registered( 'gaffr/standings' );
+		$attributes = array_column( gaffr_racing_variations( array(), $type ), 'attributes' )[0];
+		remove_filter( 'gettext', $translate );
+		$script = implode( wp_scripts()->get_data( 'gaffr-racing-editor', 'before' ) );
+		$this->assertStringContainsString( '"columns":{"name":"Fahrer"', $script );
+		$this->assertStringContainsString( '"headings":{"name":"Driver"', $script );
+		$this->assertSame( 'Driver', $attributes['labels']['team'] );
 	}
 
 	/**
