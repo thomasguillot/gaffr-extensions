@@ -413,15 +413,48 @@ class Gaffr_Racing_Follow_Test extends WP_UnitTestCase {
 		}
 		$read = function ( ...$entries ) use ( $rows ) {
 			$after = $this->follow( $rows, $entries )['attributes'];
-			return array( implode( ' ', array_column( $after['rows'], 'points' ) ), ! empty( $after['lostPoints'] ) );
+			return array( implode( ' ', array_column( $after['rows'], 'points' ) ), $after['lostPoints'] ?? 0 );
 		};
-		$this->assertSame( array( '25 18 15', false ), $read( $this->entry( 'overtake', 'Eve', '4' ), $this->entry( 'pit-stop', 'Ann' ), $this->entry( 'retirement', 'Dee' ) ) );
-		$this->assertSame( array( '', true ), $read( $this->entry( 'overtake', 'Dee', '3' ) ) );
-		$this->assertSame( array( '', true ), $read( $this->entry( 'disqualification', 'Cy' ) ) );
+		$this->assertSame( array( '25 18 15', 0 ), $read( $this->entry( 'overtake', 'Eve', '4' ), $this->entry( 'pit-stop', 'Ann' ), $this->entry( 'retirement', 'Dee' ) ) );
+		$this->assertSame( array( '', 3 ), $read( $this->entry( 'overtake', 'Dee', '3' ) ) );
+		$this->assertSame( array( '', 3 ), $read( $this->entry( 'disqualification', 'Cy' ) ) );
 		$html = gaffr_racing_render_results(
 			array( 'columns' => array( 'points' ) ) + $this->follow( $rows, array( $this->entry( 'penalty', 'Ann', '2' ) ) )['attributes']
 		);
 		$this->assertStringNotContainsString( 'Pts', $html );
+	}
+
+	/**
+	 * The column is back when as many cars have points as before, or all that run.
+	 */
+	public function test_points_are_back() {
+		$has = static function ( $points, $lost, $state = '' ) {
+			$rows = array();
+			foreach ( $points as $index => $value ) {
+				$rows[] = array_filter(
+					array(
+						'name'   => 'Car ' . $index,
+						'points' => $value,
+						'state'  => 0 === $index ? $state : '',
+					)
+				);
+			}
+			return str_contains(
+				gaffr_racing_render_results(
+					array(
+						'columns'    => array( 'points' ),
+						'rows'       => $rows,
+						'lostPoints' => $lost,
+					)
+				),
+				'Pts'
+			);
+		};
+		$this->assertFalse( $has( array( '25', '', '', '' ), 3 ), 'One value' );
+		$this->assertFalse( $has( array( '25', '18', '', '' ), 3 ) );
+		$this->assertTrue( $has( array( '25', '18', '15', '' ), 3 ), 'As many as before' );
+		$this->assertTrue( $has( array( '', '25', '18' ), 3, 'dsq' ), 'All that run' );
+		$this->assertTrue( $has( array( '25', '', '' ), 0 ), 'Never lost' );
 	}
 
 	/**

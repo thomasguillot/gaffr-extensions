@@ -800,7 +800,7 @@ const quiet = makePost( 'Live test: quiet laps', [
 		.textContent();
 	check( 'A screen reader hears no laps', ! /lap/i.test( messages ), messages );
 	runPHP(
-		`$count = array( 'number' => 43, 'time' => time() - 115, 'entry' => 0 ); foreach ( gaffr_get_entries( ${ quiet.id }, '${ LIVEBLOG }' ) as $entry ) { gaffr_save_entry( ${ quiet.id }, '${ LIVEBLOG }', array( 'date' => time() - 300 ), $entry['id'] ); } update_post_meta( ${ quiet.id }, '_gaffr_liveblog_count_${ LIVEBLOG }', $count ); $result = true;`
+		`$count = array( array( 43, time() - 115, 0 ) ); foreach ( gaffr_get_entries( ${ quiet.id }, '${ LIVEBLOG }' ) as $entry ) { gaffr_save_entry( ${ quiet.id }, '${ LIVEBLOG }', array( 'date' => time() - 300 ), $entry['id'] ); } update_post_meta( ${ quiet.id }, '_gaffr_liveblog_count_${ LIVEBLOG }', $count ); $result = true;`
 	);
 	const before = await readLine();
 	const { requests } = reader;
@@ -945,6 +945,17 @@ const quiet = makePost( 'Live test: quiet laps', [
 		had === 5 && ( await points.count() ) === 0,
 		had + ' ' + ( await points.count() )
 	);
+	for ( const [ index, value ] of [ '25', '18' ].entries() ) {
+		await table.locator( `[data-cell="${ index }.points"]` ).fill( value );
+	}
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await reader.poll();
+	check(
+		'They stay hidden while only some are typed',
+		( await points.count() ) === 0 &&
+			( await table.getByText( 'type them for 4 cars' ).isVisible() )
+	);
+	await waitFor( () => table.locator( '[data-cell="1.points"]' ).inputValue(), '18' );
 	await paste(
 		table.locator( '[data-cell="0.name"]' ),
 		'Pos\tNo\tDriver\tPts\n1\t4\tDee\t25\n2\t1\tAnn\t18\n3\t2\tBob\t15\n4\t3\tCy\t12'

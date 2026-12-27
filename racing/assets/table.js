@@ -840,6 +840,25 @@
 		return null;
 	}
 
+	const countPoints = ( rows ) =>
+		rows.filter( ( row ) => toText( row.points ) ).length;
+
+	/**
+	 * Whether readers do not see the points: fewer cars have some than before they were lost.
+	 *
+	 * Mirrors gaffr_racing_hides_points() in includes/results.php.
+	 *
+	 * @param {Object}   attributes            Block attributes.
+	 * @param {Object[]} attributes.rows       Rows.
+	 * @param {number}   attributes.lostPoints How many cars had points.
+	 * @return {boolean} Whether they are hidden.
+	 */
+	const hidesPoints = ( { rows, lostPoints = 0 } ) => {
+		const shown = rows.filter( isShown );
+		const running = shown.filter( ( row ) => ! hasState( row ) );
+		return countPoints( shown ) < Math.min( lostPoints, running.length );
+	};
+
 	const DISTANCES = [ 'time', 'gap', 'interval' ];
 
 	/**
@@ -1045,10 +1064,12 @@
 	}
 
 	window.gaffrRacing = {
+		countPoints,
 		fillCells,
 		getCar,
 		getCells,
 		getPositions,
+		hidesPoints,
 		isByClass,
 		isList,
 		isShown,

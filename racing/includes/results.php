@@ -57,6 +57,24 @@ function gaffr_racing_get_rows( $attributes ) {
 }
 
 /**
+ * Whether readers do not see the points.
+ *
+ * They are hidden once the order has changed, until as many cars have points as before, or
+ * all that run. One value alone would be read as the points of one car.
+ *
+ * Mirrored in assets/table.js.
+ *
+ * @param array $attributes Block attributes.
+ * @return bool
+ */
+function gaffr_racing_hides_points( $attributes ) {
+	$rows    = gaffr_racing_get_rows( $attributes );
+	$running = array_filter( $rows, static fn( $row ) => '' === gaffr_racing_get_state( $row ) );
+	$filled  = array_filter( $rows, static fn( $row ) => '' !== gaffr_racing_text( $row, 'points' ) );
+	return count( $filled ) < min( (int) ( $attributes['lostPoints'] ?? 0 ), count( $running ) );
+}
+
+/**
  * Get how a row did not finish.
  *
  * @param array $row Row.
@@ -338,6 +356,9 @@ function gaffr_racing_render_results( $attributes ) {
 	$shown    = array_intersect_key( gaffr_racing_get_columns(), array_flip( $on ) );
 	$has_crew = isset( $shown['crew'] );
 	unset( $shown['crew'] );
+	if ( gaffr_racing_hides_points( $attributes ) ) {
+		unset( $shown['points'] );
+	}
 	if ( $by_class ) {
 		unset( $shown['class'] );
 	}

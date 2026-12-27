@@ -141,7 +141,7 @@ function gaffr_racing_follow( $attributes, $entries, $live = array() ) {
 			// Some would be right and some not, so nobody sees any.
 			$rows = array_map( static fn( $row ) => array_diff_key( $row, array( 'points' => true ) ), $rows );
 
-			$attributes['lostPoints'] = true;
+			$attributes['lostPoints'] = max( (int) ( $attributes['lostPoints'] ?? 0 ), $count( $before ) );
 		}
 		$attributes['rows'] = $rows;
 	}

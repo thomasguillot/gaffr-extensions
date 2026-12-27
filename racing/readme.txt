@@ -60,7 +60,7 @@ These types change the table: Overtake, for a car that gains places, Penalty and
 
 Yes, above the results that follow the live blog: "Lap 41 of 52". Type the total in the block before the race, or leave it empty.
 
-The lap comes from your latest entry. When nothing happens for a few laps, use the plus button next to the status of the live blog. Readers get the new lap without an entry, and you do not have to save the post. The minus button takes a click back. You can type the number too: Enter publishes it, and so does leaving the field. Escape drops it. If you do neither for two minutes, readers see "Live", so the lap is never far behind.
+The lap comes from your latest entry. When nothing happens for a few laps, use the plus button next to the status of the live blog. Readers get the new lap without an entry, and you do not have to save the post. The minus button takes a click back. You can type the number too: Enter publishes it, and so does leaving the field. Escape drops it. If you do neither for two minutes, readers see "Live", so the lap is never far behind. A new entry then starts without a lap and shows its time, unless you type one. On a circuit where a lap takes longer than two minutes, readers see "Live" for the rest of each lap.
 
 An endurance race can count hours and a rally stages. The patterns do that already, and "Counts in" in the settings of the live blog changes it.
 
@@ -74,7 +74,7 @@ It waits in your browser until you choose Update Results, also when you load the
 
 = Why are some gaps, laps or points empty? =
 
-When a car changes places, some of its values and of those it passed are no longer true, so they go. With a new leader all gaps go. When points are no longer right, the whole column is hidden. Paste the order again, or type the points, to have them back.
+When a car changes places, some of its values and of those it passed are no longer true, so they go. With a new leader all gaps go. When points are no longer right, the whole column is hidden. Paste the order again, or type the points of all cars that had some, to have them back.
 
 = A car is back in the race. What do I do? =
 

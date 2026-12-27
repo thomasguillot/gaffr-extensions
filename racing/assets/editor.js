@@ -32,10 +32,12 @@
 	const { store: noticesStore } = wp.notices;
 	const { Path, SVG } = wp.primitives;
 	const {
+		countPoints,
 		fillCells,
 		getCar,
 		getCells,
 		getPositions,
+		hidesPoints,
 		isByClass,
 		isList,
 		isShown,
@@ -124,7 +126,6 @@
 		labels: { ...fields.labels },
 	} );
 
-	const hasPoints = ( rows ) => rows.some( ( row ) => toText( row.points ) );
 	const dropPoints = ( rows ) => rows.map( ( { points, ...row } ) => row );
 
 	const hasSameTable = ( first, second ) =>
@@ -496,7 +497,7 @@
 	 */
 	function LiveBar( { results, onSave, onMissing, onBack, onCorrection } ) {
 		const {
-			attributes: { columns, lostPoints, rows },
+			attributes,
 			correction,
 			hasChanges,
 			isLive,
@@ -641,11 +642,15 @@
 			texts = [];
 			buttons = idleButtons;
 		}
-		if ( isLive && lostPoints && columns.includes( 'points' ) && ! hasPoints( rows ) ) {
+		if ( isLive && attributes.columns.includes( 'points' ) && hidesPoints( attributes ) ) {
 			texts.push(
-				__(
-					'Readers do not see the points, because the order has changed. Paste or type the new ones.',
-					'gaffr-racing'
+				sprintf(
+					/* translators: %d: number of cars. */
+					__(
+						'Readers do not see the points, because the order has changed. Paste the new ones, or type them for %d cars.',
+						'gaffr-racing'
+					),
+					attributes.lostPoints
 				)
 			);
 		}
@@ -726,6 +731,12 @@
 		const change = ( next, more ) =>
 			set(
 				{
+					// All of them are typed again.
+					...( next.rows &&
+						attributes.lostPoints > 0 &&
+						! hidesPoints( { ...attributes, ...next } ) && {
+							lostPoints: 0,
+						} ),
 					...next,
 					labels: withLabels( { ...attributes, ...next } ).labels,
 				},
@@ -802,6 +813,9 @@
 				type: 'snackbar',
 			} );
 
+		const getLost = ( isLost, before ) =>
+			isLost ? Math.max( before, countPoints( rows ) ) : before;
+
 		const replaceBy = ( cells ) => {
 			const pasted = readResults( cells, {
 				...LABELS,
@@ -869,8 +883,10 @@
 			changeAtOnce(
 				{
 					rows: isLost ? dropPoints( next.rows ) : next.rows,
-					lostPoints:
-						isLost || ( attributes.lostPoints && ! hasPoints( next.rows ) ),
+					lostPoints: getLost(
+						isLost,
+						pasted.columns.includes( 'points' ) ? 0 : attributes.lostPoints
+					),
 					columns: next.columns,
 					// A heading that was chosen says more than that of a timing page.
 					labels: merged
@@ -940,11 +956,11 @@
 						state,
 					} )
 				);
-			const isLost = !! state && hasPoints( rows.filter( isMissing ) );
+			const isLost = !! state && countPoints( rows.filter( isMissing ) ) > 0;
 			const tidy = ( list ) => ( isLost ? dropPoints( list ) : list );
 			changeAtOnce(
 				{
-					lostPoints: isLost || attributes.lostPoints,
+					lostPoints: getLost( isLost, attributes.lostPoints ),
 					rows: state
 						? [
 								...tidy( others.filter( ( row ) => ! row.state ) ),
@@ -1554,7 +1570,9 @@
 		} ).filter(
 			( key ) =>
 				key === 'name' ||
-				( columns.includes( key ) && shown.some( ( row ) => text( row[ key ] ) ) )
+				( columns.includes( key ) &&
+					shown.some( ( row ) => text( row[ key ] ) ) &&
+					! ( key === 'points' && hidesPoints( attributes ) ) )
 		);
 		const positions = getPositions( shown, groupByClass );
 		return el(
