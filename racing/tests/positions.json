@@ -1,0 +1,143 @@
+[
+	{
+		"name": "Counts the rows",
+		"byClass": false,
+		"rows": [
+			{},
+			{},
+			{}
+		],
+		"positions": [
+			"1",
+			"2",
+			"3"
+		]
+	},
+	{
+		"name": "Keeps a tie as typed and counts on after it",
+		"byClass": false,
+		"rows": [
+			{},
+			{
+				"position": "=2"
+			},
+			{
+				"position": "=2"
+			},
+			{}
+		],
+		"positions": [
+			"1",
+			"=2",
+			"=2",
+			"4"
+		]
+	},
+	{
+		"name": "Gives none to a row that did not finish",
+		"byClass": false,
+		"rows": [
+			{},
+			{
+				"state": "dnf"
+			},
+			{},
+			{
+				"state": "dns"
+			}
+		],
+		"positions": [
+			"1",
+			"",
+			"2",
+			""
+		]
+	},
+	{
+		"name": "Keeps the position of a row that stopped and was classified",
+		"byClass": false,
+		"rows": [
+			{},
+			{
+				"position": "2",
+				"state": "dnf"
+			},
+			{
+				"state": "dnf"
+			}
+		],
+		"positions": [
+			"1",
+			"2",
+			""
+		]
+	},
+	{
+		"name": "Ignores a state that it does not know",
+		"byClass": false,
+		"rows": [
+			{
+				"state": "lost"
+			},
+			{}
+		],
+		"positions": [
+			"1",
+			"2"
+		]
+	},
+	{
+		"name": "Counts each class by itself",
+		"byClass": true,
+		"rows": [
+			{
+				"class": "Prototype"
+			},
+			{
+				"class": "Grand touring"
+			},
+			{
+				"class": "Prototype"
+			},
+			{
+				"class": "Grand touring",
+				"state": "nc"
+			},
+			{
+				"class": "Grand touring"
+			}
+		],
+		"positions": [
+			"1",
+			"1",
+			"2",
+			"",
+			"2"
+		]
+	},
+	{
+		"name": "Uses the typed position in the class, and not the one overall",
+		"byClass": true,
+		"rows": [
+			{
+				"class": "A",
+				"position": "4",
+				"classPosition": "=1"
+			},
+			{
+				"class": "A",
+				"position": "5",
+				"classPosition": "=1"
+			},
+			{
+				"class": "A",
+				"position": "6"
+			}
+		],
+		"positions": [
+			"=1",
+			"=1",
+			"3"
+		]
+	}
+]
