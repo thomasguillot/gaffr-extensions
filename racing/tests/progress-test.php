@@ -165,6 +165,24 @@ class Gaffr_Racing_Progress_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The laps are often counted back after a red flag. The race is still stopped.
+	 */
+	public function test_laps_counted_back_under_a_red_flag() {
+		$this->make();
+		$this->enter( '40', 'overtake', 60 );
+		gaffr_update_count( $this->post_id, self::LIVEBLOG, 42 );
+		sleep( 1 );
+		$this->enter( '', 'red-flag' );
+		sleep( 1 );
+		foreach ( array( 41, 40, 41, 42 ) as $lap ) {
+			gaffr_update_count( $this->post_id, self::LIVEBLOG, $lap );
+			$this->assertSame( 'Red flag', $this->read(), 'Lap ' . $lap );
+		}
+		gaffr_update_count( $this->post_id, self::LIVEBLOG, 43 );
+		$this->assertSame( 'Lap 43 of 52', $this->read(), 'A later lap means that it goes on' );
+	}
+
+	/**
 	 * Without a live blog there is no line.
 	 */
 	public function test_no_line() {

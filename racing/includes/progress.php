@@ -78,7 +78,8 @@ function gaffr_racing_describe_number( $number, $total, $unit ) {
 /**
  * Get what stopped the race, if it has: a red flag or the finish.
  *
- * It is over once an entry says that the race goes on, or once there is another lap.
+ * It is over once an entry says that the race goes on, or once there is a later lap. The
+ * laps are often counted back after a red flag, and that is not a later one.
  *
  * @param array[] $entries All entries, oldest first.
  * @param array   $count   See gaffr_get_count() in Gaffr.
@@ -93,7 +94,12 @@ function gaffr_racing_get_stop( $entries, $count ) {
 			$stop = null;
 		}
 	}
-	return $stop && $count['since'] <= $stop['date'] ? $stop['kind'] : '';
+	if ( ! $stop ) {
+		return '';
+	}
+	$before = array_filter( $count['steps'], static fn( $step ) => $step['time'] <= $stop['date'] );
+	$at     = $before ? end( $before )['number'] : 0;
+	return $count['since'] > $stop['date'] && $count['number'] > $at ? '' : $stop['kind'];
 }
 
 /**
