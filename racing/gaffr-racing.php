@@ -26,6 +26,7 @@ require_once __DIR__ . '/includes/kinds.php';
 require_once __DIR__ . '/includes/sport.php';
 require_once __DIR__ . '/includes/columns.php';
 require_once __DIR__ . '/includes/results.php';
+require_once __DIR__ . '/includes/progress.php';
 require_once __DIR__ . '/includes/follow.php';
 require_once __DIR__ . '/includes/variations.php';
 require_once __DIR__ . '/includes/patterns.php';

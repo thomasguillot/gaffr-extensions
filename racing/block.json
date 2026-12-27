@@ -34,6 +34,10 @@
 			"default": "",
 			"role": "content"
 		},
+		"total": {
+			"type": "string",
+			"default": ""
+		},
 		"rows": {
 			"type": "array",
 			"default": [],
@@ -56,6 +60,10 @@
 			"role": "content"
 		},
 		"groupByClass": {
+			"type": "boolean",
+			"default": false
+		},
+		"lostPoints": {
 			"type": "boolean",
 			"default": false
 		}

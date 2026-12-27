@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function gaffr_racing_follower( $followers ) {
 	$followers['gaffr-racing/results'] = array(
 		'follow'  => 'gaffr_racing_follow',
-		'fields'  => array( 'caption', 'note', 'rows', 'columns', 'labels', 'groupByClass' ),
+		'fields'  => array( 'caption', 'note', 'total', 'rows', 'columns', 'labels', 'groupByClass', 'lostPoints' ),
 		'players' => 'gaffr_racing_get_drivers',
 	);
 	return $followers;
@@ -100,11 +100,13 @@ function gaffr_racing_get_drivers( $attributes ) {
  *
  * @param array   $attributes Block attributes.
  * @param array[] $entries    Entries since the table was last published, oldest first.
+ * @param array   $live       Status, unit, count and all entries of the live blog.
  * @return array "attributes", and "problems" keyed by the ID of an entry.
  */
-function gaffr_racing_follow( $attributes, $entries ) {
+function gaffr_racing_follow( $attributes, $entries, $live = array() ) {
 	$rows     = is_array( $attributes['rows'] ?? null ) ? array_values( array_filter( $attributes['rows'], 'is_array' ) ) : array();
 	$by_class = ! empty( $attributes['groupByClass'] );
+	$before   = $rows;
 	$problems = array();
 	$changed  = false;
 	$changes  = array(
@@ -134,7 +136,17 @@ function gaffr_racing_follow( $attributes, $entries ) {
 		$changed = true;
 	}
 	if ( $changed ) {
+		$count = static fn( $all ) => count( array_filter( $all, static fn( $row ) => '' !== gaffr_racing_text( $row, 'points' ) ) );
+		if ( $count( $rows ) < $count( $before ) ) {
+			// Some would be right and some not, so nobody sees any.
+			$rows = array_map( static fn( $row ) => array_diff_key( $row, array( 'points' => true ) ), $rows );
+
+			$attributes['lostPoints'] = true;
+		}
 		$attributes['rows'] = $rows;
+	}
+	if ( $live ) {
+		$attributes['progress'] = gaffr_racing_get_progress( $attributes, $live );
 	}
 	return array(
 		'attributes' => $attributes,

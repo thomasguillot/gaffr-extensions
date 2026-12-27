@@ -19,13 +19,30 @@ function gaffr_racing_sport( $sports ) {
 	$sports['racing'] = array(
 		// None of the kinds that all sports share: a race has no cards, substitutions or halves.
 		'kinds'   => array(),
-		// A number that is typed alone is a lap.
-		'minute'  => array(
-			'label' => __( 'Lap, time or stage', 'gaffr-racing' ),
-			'short' => __( 'Lap', 'gaffr-racing' ),
-			'help'  => __( 'Such as 23, 3 h 45 or SS9. A number is a lap.', 'gaffr-racing' ),
-			/* translators: %s: number of a lap, such as 23. */
-			'text'  => _x( 'Lap %s', 'number of a lap', 'gaffr-racing' ),
+		// What a number alone is. A live blog uses the first one, unless its pattern or the
+		// editor says something else.
+		'units'   => array(
+			'lap'   => array(
+				'label' => __( 'Lap', 'gaffr-racing' ),
+				/* translators: %s: number of a lap, such as 23. */
+				'text'  => _x( 'Lap %s', 'number of a lap', 'gaffr-racing' ),
+				'help'  => __( 'Such as 23, 3 h 45 or SS9. A number is a lap.', 'gaffr-racing' ),
+				// Nobody reads a lap for longer than it can last.
+				'lasts' => 2 * MINUTE_IN_SECONDS,
+			),
+			'hour'  => array(
+				'label' => __( 'Hour', 'gaffr-racing' ),
+				/* translators: %s: which hour of a race it is, such as 14. */
+				'text'  => _x( 'Hour %s', 'number of an hour', 'gaffr-racing' ),
+				'help'  => __( 'Such as 14 or 3 h 45. A number is an hour.', 'gaffr-racing' ),
+				'lasts' => HOUR_IN_SECONDS,
+			),
+			'stage' => array(
+				'label' => __( 'Stage', 'gaffr-racing' ),
+				/* translators: %s: number of a rally stage, such as 9. */
+				'text'  => _x( 'SS%s', 'number of a special stage', 'gaffr-racing' ),
+				'help'  => __( 'Such as 9 or 14:30. A number is a stage.', 'gaffr-racing' ),
+			),
 		),
 		'columns' => array(
 			'racing-team'    => array(

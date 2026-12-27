@@ -391,10 +391,37 @@ class Gaffr_Racing_Follow_Test extends WP_UnitTestCase {
 		) as $row ) {
 			$rows[] = array_filter( array_combine( array( 'name', 'laps', 'points', 'interval' ), $row ) );
 		}
-		$this->assertSame( '1 Ann 304 25 -, 2 Cy - - -, 3 Bob - - -, 4 Dee 302 12 -, 5 Eve 301 10 +1 lap', $this->table( $rows, array( $this->entry( 'overtake', 'Cy', '2' ) ), false, 'laps', 'points', 'interval' ) );
-		$this->assertSame( '1 Ann 304 25 -, 2 Bob 304 18 +1.2, 3 Dee 302 - -, 4 Cy 302 - -, 5 Eve 301 10 -', $this->table( $rows, array( $this->entry( 'overtake', 'Dee', '3' ) ), false, 'laps', 'points', 'interval' ) );
-		$this->assertSame( '1 Ann 304 25 -, 2 Bob 304 18 +1.2, 3 Dee 302 - -, 4 Eve 301 - +1 lap, dsq Cy 302 - -', $this->table( $rows, array( $this->entry( 'disqualification', 'Cy' ) ), false, 'laps', 'points', 'interval' ) );
-		$this->assertStringNotContainsString( '18', $this->table( $rows, array( $this->entry( 'disqualification', 'Ann' ) ), false, 'points' ) );
+		$this->assertSame( '1 Ann 304 -, 2 Cy - -, 3 Bob - -, 4 Dee 302 -, 5 Eve 301 +1 lap', $this->table( $rows, array( $this->entry( 'overtake', 'Cy', '2' ) ), false, 'laps', 'interval' ) );
+		$this->assertSame( '1 Ann 304 -, 2 Bob 304 +1.2, 3 Dee 302 -, 4 Cy 302 -, 5 Eve 301 -', $this->table( $rows, array( $this->entry( 'overtake', 'Dee', '3' ) ), false, 'laps', 'interval' ) );
+		$this->assertSame( '1 Ann 304 -, 2 Bob 304 +1.2, 3 Dee 302 -, 4 Eve 301 +1 lap, dsq Cy 302 -', $this->table( $rows, array( $this->entry( 'disqualification', 'Cy' ) ), false, 'laps', 'interval' ) );
+	}
+
+	/**
+	 * Points of a part of the cars would be read as right, so all of them go at once. They
+	 * stay when nobody with points has moved.
+	 */
+	public function test_points() {
+		$rows = array();
+		foreach ( array(
+			'Ann' => '25',
+			'Bob' => '18',
+			'Cy'  => '15',
+			'Dee' => '',
+			'Eve' => '',
+		) as $name => $points ) {
+			$rows[] = array_filter( compact( 'name', 'points' ) );
+		}
+		$read = function ( ...$entries ) use ( $rows ) {
+			$after = $this->follow( $rows, $entries )['attributes'];
+			return array( implode( ' ', array_column( $after['rows'], 'points' ) ), ! empty( $after['lostPoints'] ) );
+		};
+		$this->assertSame( array( '25 18 15', false ), $read( $this->entry( 'overtake', 'Eve', '4' ), $this->entry( 'pit-stop', 'Ann' ), $this->entry( 'retirement', 'Dee' ) ) );
+		$this->assertSame( array( '', true ), $read( $this->entry( 'overtake', 'Dee', '3' ) ) );
+		$this->assertSame( array( '', true ), $read( $this->entry( 'disqualification', 'Cy' ) ) );
+		$html = gaffr_racing_render_results(
+			array( 'columns' => array( 'points' ) ) + $this->follow( $rows, array( $this->entry( 'penalty', 'Ann', '2' ) ) )['attributes']
+		);
+		$this->assertStringNotContainsString( 'Pts', $html );
 	}
 
 	/**

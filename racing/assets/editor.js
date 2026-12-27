@@ -63,11 +63,20 @@
 	const FIELDS = [
 		'caption',
 		'note',
+		'total',
 		'rows',
 		'columns',
 		'labels',
 		'groupByClass',
+		'lostPoints',
 	];
+
+	// What the live blog counts. See includes/sport.php.
+	const TOTALS = {
+		lap: __( 'Laps in total', 'gaffr-racing' ),
+		hour: __( 'Hours in total', 'gaffr-racing' ),
+		stage: __( 'Stages in total', 'gaffr-racing' ),
+	};
 
 	const TEXT = [ 'crew', 'class', 'team', 'car', 'penalty' ];
 
@@ -114,6 +123,9 @@
 		rows: ( fields.rows ?? [] ).map( ( row ) => ( { ...row } ) ),
 		labels: { ...fields.labels },
 	} );
+
+	const hasPoints = ( rows ) => rows.some( ( row ) => toText( row.points ) );
+	const dropPoints = ( rows ) => rows.map( ( { points, ...row } ) => row );
 
 	const hasSameTable = ( first, second ) =>
 		[ 'rows', 'columns', 'groupByClass' ].every(
@@ -315,14 +327,17 @@
 		} else if ( isUnsaved ) {
 			changes = {
 				from: state,
-				now: { fields: pick( saved ), missing: [], note: '' },
+				now: { fields: pick( saved ), missing: [], stillOut: [], note: '' },
 				past: [],
 				future: [],
 			};
 		}
 		const attributes = {
 			...saved,
-			...( changes ? changes.now.fields : isLive && current ),
+			// After the end the block itself has it, maybe with a correction.
+			...( changes
+				? changes.now.fields
+				: isLive && follower.kept !== 'block' && current ),
 		};
 		const hasChanges = !! changes;
 
@@ -351,13 +366,20 @@
 			}
 			const { from, now, past } = changes ?? {
 				from: { version: state.version, asOf: state.asOf },
-				now: { fields: current, missing: [], note: '', isStart: true },
+				now: {
+					fields: pick( attributes ),
+					missing: [],
+					stillOut: [],
+					note: '',
+					isStart: true,
+				},
 				past: [],
 			};
 			setDraft( {
 				from,
 				now: {
 					missing: now.missing,
+					stillOut: now.stillOut,
 					note: now.note,
 					...more,
 					fields: { ...now.fields, ...next },
@@ -389,6 +411,7 @@
 			isLive,
 			hasChanges,
 			missing: changes?.now.missing ?? [],
+			stillOut: changes?.now.stillOut ?? [],
 			note: changes?.now.note ?? '',
 			isOutdated: hasChanges && changes.from.version !== state.version,
 			hasNewEntries: hasChanges && state.asOf[ 1 ] > changes.from.asOf[ 1 ],
@@ -414,12 +437,12 @@
 				return failure;
 			},
 			choose: ( id ) => {
+				follower.follow( id );
 				if ( ! id ) {
-					// The table keeps what it shows, now in the post.
+					// Also what is not published yet.
 					setAttributes( pick( attributes ) );
 					setDraft( null );
 				}
-				follower.follow( id );
 			},
 		};
 	}
@@ -467,10 +490,23 @@
 	 * @param {Function} props.onSave    Publishes. Gets whether to overwrite newer changes.
 	 * @param {Function} props.onMissing Decides about cars that a pasted order does not have.
 	 *                                   Gets a state, or nothing to remove them.
+	 * @param {Function} props.onBack    Lets cars that were out run again.
+	 * @param {Function} props.onCorrection Answers whether a corrected entry changes the
+	 *                                   final results.
 	 */
-	function LiveBar( { results, onSave, onMissing } ) {
-		const { hasChanges, isLive, isOutdated, isPublishing, kept, missing, state } =
-			results;
+	function LiveBar( { results, onSave, onMissing, onBack, onCorrection } ) {
+		const {
+			attributes: { columns, lostPoints, rows },
+			correction,
+			hasChanges,
+			isLive,
+			isOutdated,
+			isPublishing,
+			kept,
+			missing,
+			state,
+			stillOut,
+		} = results;
 		if ( ! results.isFollowing || ( ! state && ! results.status ) ) {
 			return null;
 		}
@@ -487,6 +523,15 @@
 				},
 				text
 			);
+		const list = ( names ) =>
+			names.length > 6
+				? sprintf(
+						/* translators: 1: names of drivers, 2: number of others. */
+						__( '%1$s and %2$d more', 'gaffr-racing' ),
+						names.slice( 0, 5 ).join( ', ' ),
+						names.length - 5
+				  )
+				: names.join( ', ' );
 		let texts = [
 			__(
 				'These results follow the live blog. Fill in the grid or the running order. Once the live blog has started, its entries change them.',
@@ -508,10 +553,15 @@
 							'Someone else has updated the results since you started. Entries count either way.',
 							'gaffr-racing'
 					  )
-					: __(
-							'Readers do not see your changes yet. You do not have to save the post.',
-							'gaffr-racing'
-					  ),
+					: [
+							__( 'Readers do not see your changes yet.', 'gaffr-racing' ),
+							results.status === 'ended'
+								? __(
+										'Update the results, and then save the post to keep them in it.',
+										'gaffr-racing'
+								  )
+								: __( 'You do not have to save the post.', 'gaffr-racing' ),
+					  ].join( ' ' ),
 				! isOutdated &&
 					results.hasNewEntries &&
 					__(
@@ -525,14 +575,13 @@
 							'Not in what you pasted, and still in the table: %s.',
 							'gaffr-racing'
 						),
-						missing.length > 6
-							? sprintf(
-									/* translators: 1: names of drivers, 2: number of others. */
-									__( '%1$s and %2$d more', 'gaffr-racing' ),
-									missing.slice( 0, 5 ).join( ', ' ),
-									missing.length - 5
-							  )
-							: missing.join( ', ' )
+						list( missing )
+					),
+				stillOut.length > 0 &&
+					sprintf(
+						/* translators: %s: names of drivers. */
+						__( 'Still out, as before you pasted: %s.', 'gaffr-racing' ),
+						list( stillOut )
 					),
 				results.note,
 			];
@@ -555,13 +604,28 @@
 								() => onMissing(),
 								'secondary'
 							),
+						stillOut.length > 0 &&
+							getButton( __( 'Back in the Race', 'gaffr-racing' ), onBack, 'secondary' ),
 						getButton( __( 'Discard Changes', 'gaffr-racing' ), results.discard, 'tertiary' ),
 				  ];
+		} else if ( correction ) {
+			texts = [
+				__( 'This changes the final results. Update them?', 'gaffr-racing' ),
+				correction.isEdited &&
+					__(
+						'They were changed by hand after the end, and the update would replace that.',
+						'gaffr-racing'
+					),
+			];
+			buttons = [
+				getButton( __( 'Update Results', 'gaffr-racing' ), () => onCorrection( true ), 'primary' ),
+				getButton( __( 'Keep Them', 'gaffr-racing' ), () => onCorrection( false ), 'tertiary' ),
+			];
 		} else if ( isLive && results.status === 'ended' ) {
 			texts = [
 				{
 					post: __(
-						'The live blog has ended, and the post has these results. You can still change them here, and later entries count.',
+						'The live blog has ended, and the post has these results. Later entries still count. If you correct an earlier one, you are asked here.',
 						'gaffr-racing'
 					),
 					block: __(
@@ -584,6 +648,14 @@
 					'gaffr-racing'
 				),
 			];
+		}
+		if ( isLive && lostPoints && columns.includes( 'points' ) && ! hasPoints( rows ) ) {
+			texts.push(
+				__(
+					'Readers do not see the points, because the order has changed. Paste or type the new ones.',
+					'gaffr-racing'
+				)
+			);
 		}
 		return el(
 			'div',
@@ -650,6 +722,15 @@
 			}
 		} );
 
+		const isAsked = !! results.correction;
+		useEffect( () => {
+			if ( isAsked ) {
+				speak(
+					__( 'This changes the final results. Update them?', 'gaffr-racing' )
+				);
+			}
+		}, [ isAsked ] );
+
 		const save = async ( isForced ) => {
 			// The button goes away, and the focus would go with it.
 			node.current.focus();
@@ -703,12 +784,16 @@
 			// During the race a new order comes into the table. Before that it is a new one.
 			const isInto = results.isLive && rows.some( isShown );
 			const merged = isInto && mergeResults( attributes, pasted );
-			const { cleared, missing, ...next } = merged || {
+			// Points of some cars only would be read as those of all.
+			const isLost = !! merged && merged.cleared.includes( 'points' );
+			const { cleared, missing, stillOut, backIn, ...next } = merged || {
 				rows: pasted.rows,
 				columns: pasted.columns,
 				isGrouped: pasted.isGrouped,
 				cleared: [],
 				missing: [],
+				stillOut: [],
+				backIn: [],
 			};
 			const notes = [];
 			if ( isInto && ! merged ) {
@@ -719,7 +804,17 @@
 					)
 				);
 			}
-			if ( cleared.length ) {
+			if ( backIn.length ) {
+				notes.push(
+					sprintf(
+						/* translators: %s: names of drivers. */
+						__( 'Back in the race: %s.', 'gaffr-racing' ),
+						backIn.join( ', ' )
+					)
+				);
+			}
+			const values = cleared.filter( ( key ) => key !== 'points' );
+			if ( values.length ) {
 				notes.push(
 					sprintf(
 						/* translators: %s: headings of a table, such as "Laps, Points". */
@@ -727,7 +822,7 @@
 							'Cleared where they are no longer true: %s.',
 							'gaffr-racing'
 						),
-						cleared.map( ( key ) => getLabel( attributes, key ) ).join( ', ' )
+						values.map( ( key ) => getLabel( attributes, key ) ).join( ', ' )
 					)
 				);
 			}
@@ -742,14 +837,19 @@
 			}
 			changeAtOnce(
 				{
-					rows: next.rows,
+					rows: isLost ? dropPoints( next.rows ) : next.rows,
+					lostPoints:
+						isLost || ( attributes.lostPoints && ! hasPoints( next.rows ) ),
 					columns: next.columns,
-					labels: { ...labels, ...pasted.labels },
+					// A heading that was chosen says more than that of a timing page.
+					labels: merged
+						? { ...pasted.labels, ...labels }
+						: { ...labels, ...pasted.labels },
 					groupByClass:
 						next.isGrouped ||
 						( groupByClass && next.columns.includes( 'class' ) ),
 				},
-				{ missing, note: notes.join( ' ' ) }
+				{ missing, stillOut, note: notes.join( ' ' ) }
 			);
 			say(
 				[
@@ -767,6 +867,28 @@
 				].join( ' ' )
 			);
 			return true;
+		};
+		const letBack = () => {
+			node.current.focus();
+			const isBack = ( row ) =>
+				!! row.state && results.stillOut.includes( getCar( row ) );
+			// The reason stood in for a time.
+			const back = rows
+				.filter( isBack )
+				.map( ( { time, ...row } ) =>
+					setState( /^[+\d]/.test( toText( time ) ) ? { ...row, time } : row, '' )
+				);
+			const others = rows.filter( ( row ) => ! isBack( row ) );
+			changeAtOnce(
+				{
+					rows: [
+						...others.filter( ( row ) => ! row.state ),
+						...back,
+						...others.filter( ( row ) => row.state ),
+					],
+				},
+				{ stillOut: [] }
+			);
 		};
 		const decideMissing = ( state ) => {
 			node.current.focus();
@@ -787,13 +909,16 @@
 						state,
 					} )
 				);
+			const isLost = !! state && hasPoints( rows.filter( isMissing ) );
+			const tidy = ( list ) => ( isLost ? dropPoints( list ) : list );
 			changeAtOnce(
 				{
+					lostPoints: isLost || attributes.lostPoints,
 					rows: state
 						? [
-								...others.filter( ( row ) => ! row.state ),
+								...tidy( others.filter( ( row ) => ! row.state ) ),
 								...out,
-								...others.filter( ( row ) => row.state ),
+								...tidy( others.filter( ( row ) => row.state ) ),
 						  ]
 						: others,
 				},
@@ -855,7 +980,18 @@
 			onKeyDownCapture: onShortcut,
 		} );
 		const bar =
-			! isInPreview && el( LiveBar, { results, onSave: save, onMissing: decideMissing } );
+			! isInPreview && el( LiveBar, {
+				results,
+				onSave: save,
+				onMissing: decideMissing,
+				onBack: letBack,
+				onCorrection: ( isWanted ) => {
+					node.current.focus();
+					Promise.resolve( results.answerCorrection( isWanted ) ).catch(
+						( failure ) => say( failure.message, 'error' )
+					);
+				},
+			} );
 		const source = el( SourceMenu, results );
 
 		const insertRow = ( index ) => {
@@ -1120,6 +1256,36 @@
 				'div',
 				blockProps,
 				bar,
+				TOTALS[ results.unit ] &&
+					el(
+						'label',
+						{ className: 'gaffr-racing-results__total' },
+						TOTALS[ results.unit ],
+						el( 'input', {
+							className: 'gaffr-racing-results__input',
+							type: 'text',
+							inputMode: 'numeric',
+							maxLength: 4,
+							size: 4,
+							placeholder: '–',
+							value: decode( attributes.total ),
+							disabled: isInPreview,
+							onFocus: startStep,
+							onChange: ( event ) =>
+								set( { total: event.target.value.replace( /\D/g, '' ) } ),
+						} ),
+						attributes.total &&
+							results.count > Number( attributes.total ) &&
+							el(
+								'strong',
+								null,
+								sprintf(
+									/* translators: %d: number of a lap, hour or stage. */
+									__( 'The live blog is at %d. One of the two is wrong.', 'gaffr-racing' ),
+									results.count
+								)
+							)
+					),
 				el( 'input', {
 					className:
 						'gaffr-racing-results__caption gaffr-racing-results__input',
@@ -1346,7 +1512,11 @@
 			best: 1,
 			penalty: 1,
 			points: 1,
-		} ).filter( ( key ) => key === 'name' || columns.includes( key ) );
+		} ).filter(
+			( key ) =>
+				key === 'name' ||
+				( columns.includes( key ) && shown.some( ( row ) => text( row[ key ] ) ) )
+		);
 		const positions = getPositions( shown, groupByClass );
 		return el(
 			'figure',

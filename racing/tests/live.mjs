@@ -54,7 +54,8 @@ async function openReader( url, options = {} ) {
 	page.on( 'request', ( request ) => {
 		page.requests += request.url().includes( '/updates' ) ? 1 : 0;
 	} );
-	const first = page.waitForResponse( isAnswer );
+	// After the end there is none.
+	const first = page.waitForResponse( isAnswer, { timeout: 4000 } ).catch( () => {} );
 	await page.goto( url );
 	await first;
 	await page.waitForTimeout( 200 );
@@ -217,10 +218,10 @@ const circuit = makePost( 'Live test: circuit', [
 	check(
 		'The first field is for a lap',
 		( await form
-			.getByRole( 'textbox', { name: 'Lap, time or stage' } )
+			.getByRole( 'textbox', { name: 'Lap or time' } )
 			.getAttribute( 'placeholder' ) ) === 'Lap'
 	);
-	await form.getByRole( 'textbox', { name: 'Lap, time or stage' } ).fill( '23' );
+	await form.getByRole( 'textbox', { name: 'Lap or time' } ).fill( '23' );
 	await publish( 'Overtake', 'Cy', '1' );
 	check(
 		'A number alone is a lap in the editor',
@@ -716,10 +717,197 @@ const rally = makePost( 'Live test: rally', [
 	);
 }
 
+// Quiet laps, points, and corrections after the end.
+const quiet = makePost( 'Live test: quiet laps', [
+	{
+		total: '52',
+		labels: { name: 'Team' },
+		columns: [ 'number', 'gap', 'points' ],
+		rows: [ 'Ann', 'Bob', 'Cy', 'Dee' ].map( ( name, index ) => ( {
+			name,
+			number: String( index + 1 ),
+			points: String( 25 - index * 5 ),
+		} ) ),
+	},
+] );
+{
+	const { page, canvas, form, publish } = await open( quiet.id );
+	const reader = await openReader( quiet.url );
+	const table = canvas.locator( '.wp-block-gaffr-racing-results' ).first();
+	const counter = canvas.getByRole( 'group', { name: 'Lap', exact: true } );
+	const field = counter.getByRole( 'textbox' );
+	const lap = form.getByRole( 'textbox', { name: 'Lap or time' } );
+	const plus = counter.getByRole( 'button', { name: /^Next/ } );
+	const minus = counter.getByRole( 'button', { name: /^Back/ } );
+	const readLine = async () => {
+		await reader.poll();
+		return reader.locator( '.gaffr-racing-results__progress' ).textContent();
+	};
+	let sent = 0;
+	page.on( 'request', ( request ) => {
+		sent += request.postData()?.includes( '"count":{' ) ? 1 : 0;
+	} );
+	const isPublished = () => counter.getByText( 'Published', { exact: true } ).waitFor();
+
+	await lap.fill( '40' );
+	await publish( 'Overtake', 'Ann', '1' );
+	await waitFor( () => field.inputValue(), '40' );
+	check( 'The line has the lap of the entry', ( await readLine() ) === 'Lap 40 of 52' );
+	check( 'The next entry starts with it', ( await lap.inputValue() ) === '40' );
+	await lap.press( 'ArrowUp' );
+	await lap.press( 'ArrowUp' );
+	await lap.press( 'ArrowDown' );
+	check( 'The arrow keys count', ( await lap.inputValue() ) === '41' );
+	await lap.fill( '' );
+
+	await plus.click();
+	await plus.click();
+	await plus.click();
+	const isWaiting = await counter.getByText( 'Not published yet' ).isVisible();
+	await minus.click();
+	await isPublished();
+	check(
+		'Clicks are published once, after the last one',
+		isWaiting && sent === 1 && ( await readLine() ) === 'Lap 42 of 52',
+		sent + ' ' + ( await readLine() )
+	);
+	await plus.click();
+	await minus.click();
+	await page.waitForTimeout( 1500 );
+	check( 'A click that is taken back is not sent', sent === 1, sent );
+	const sizes = [ await plus.boundingBox(), await minus.boundingBox() ];
+	check(
+		'The buttons are large enough to tap',
+		sizes.every( ( { width, height } ) => width >= 40 && height >= 40 ),
+		JSON.stringify( sizes )
+	);
+	await field.fill( '39' );
+	await field.press( 'Enter' );
+	await isPublished();
+	check( 'A typed number can go back', ( await readLine() ) === 'Lap 39 of 52' );
+	await field.fill( '61' );
+	await field.press( 'Enter' );
+	await table.getByText( 'The live blog is at 61.' ).waitFor( { timeout: 15000 } );
+	check( 'A lap above the total has no total for readers', ( await readLine() ) === 'Lap 61' );
+	await field.focus();
+	await field.press( 'ArrowDown' );
+	await field.fill( '43' );
+	await field.press( 'Tab' );
+	await isPublished();
+	check( 'It works with the keyboard', ( await readLine() ) === 'Lap 43 of 52' );
+	const messages = await reader
+		.locator( '.gaffr-liveblog__announcer' )
+		.textContent();
+	check( 'A screen reader hears no laps', ! /lap/i.test( messages ), messages );
+	runPHP(
+		`$count = array( 'number' => 43, 'time' => time() - 115, 'entry' => 0 ); foreach ( gaffr_get_entries( ${ quiet.id }, '${ LIVEBLOG }' ) as $entry ) { gaffr_save_entry( ${ quiet.id }, '${ LIVEBLOG }', array( 'date' => time() - 300 ), $entry['id'] ); } update_post_meta( ${ quiet.id }, '_gaffr_liveblog_count_${ LIVEBLOG }', $count ); $result = true;`
+	);
+	const before = await readLine();
+	const { requests } = reader;
+	const isLate = await reader
+		.locator( '.gaffr-racing-results__progress' )
+		.getByText( 'Live', { exact: true } )
+		.waitFor( { timeout: 40000 } )
+		.then( () => true );
+	check(
+		'An old lap goes by itself, without a request',
+		before === 'Lap 43 of 52' && isLate && reader.requests === requests,
+		before + ' ' + ( reader.requests - requests )
+	);
+
+	const points = reader.locator( '.gaffr-racing-results__points' );
+	const had = await points.count();
+	await publish( 'Overtake', 'Dee', '1' );
+	await table.getByText( 'Readers do not see the points' ).waitFor( { timeout: 15000 } );
+	await reader.poll();
+	check(
+		'Points that are no longer right are hidden, all of them',
+		had === 5 && ( await points.count() ) === 0,
+		had + ' ' + ( await points.count() )
+	);
+	await paste(
+		table.locator( '[data-cell="0.name"]' ),
+		'Pos\tNo\tDriver\tPts\n1\t4\tDee\t25\n2\t1\tAnn\t18\n3\t2\tBob\t15\n4\t3\tCy\t12'
+	);
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await reader.poll();
+	check(
+		'A pasted order with points brings them back, and keeps the headings',
+		( await points.count() ) === 5 &&
+			( await reader
+				.locator( 'th.gaffr-racing-results__name' )
+				.first()
+				.textContent() ) === 'Team'
+	);
+
+	await waitFor( () => table.locator( '[data-cell="0.name"]' ).inputValue(), 'Dee' );
+	await publish( 'Retirement', 'Cy', 'Gearbox' );
+	await waitFor( () => table.locator( '[data-cell="3.gap"]' ).count().then( String ), '1' );
+	await reader.poll();
+	await paste(
+		table.locator( '[data-cell="0.name"]' ),
+		'Pos\tDriver\tGap\n1\tDee\t\n2\tAnn\t+3\n3\tBob\t+4\n4\tCy\t+90'
+	);
+	await table.getByText( 'Still out, as before you pasted: Cy.' ).waitFor();
+	await table.getByRole( 'button', { name: 'Back in the Race' } ).click();
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await reader.poll();
+	check(
+		'A car that is back is named, and one click lets it run',
+		( await reader.read() ) === '1 Dee, 2 Ann, 3 Bob, 4 Cy',
+		await reader.read()
+	);
+
+	// Ended by mistake, and then for real.
+	await page.waitForTimeout( 1200 );
+	await publish( 'Overtake', 'Cy', '1' );
+	await publish( 'Overtake', 'Ann', '1' );
+	const remove = async () => {
+		const last = canvas.locator( '[data-entry]' ).first();
+		await last.getByRole( 'button', { name: 'Options' } ).click();
+		await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
+		await page.getByText( 'Entry deleted.' ).first().waitFor();
+	};
+	await setStatus( page, 'Ended' );
+	await table.getByText( 'Save the post to keep these results' ).waitFor();
+	await setStatus( page, 'Live' );
+	await remove();
+	await save( page );
+	const again = await openReader( quiet.url );
+	check(
+		'Ended by mistake: a correction stays after the post is saved',
+		( await again.read() ) === '1 Cy, 2 Dee, 3 Ann, 4 Bob',
+		await again.read()
+	);
+	await publish( 'Disqualified', 'Cy', 'Fuel' );
+	await setStatus( page, 'Ended' );
+	await table.getByText( 'Save the post to keep these results' ).waitFor();
+	await save( page );
+	await table.getByText( 'the post has these results' ).waitFor( { timeout: 15000 } );
+	await remove();
+	await table.getByText( 'This changes the final results. Update them?' ).waitFor( { timeout: 15000 } );
+	const unasked = await openReader( quiet.url );
+	const isSame = ( await unasked.read() ) === '1 Dee, 2 Ann, 3 Bob, DSQ Cy';
+	if ( SHOTS ) {
+		await table.evaluate( ( element ) => element.scrollIntoView( { block: 'center' } ) );
+		await page.screenshot( { path: SHOTS + '/live-editor-correction.png' } );
+	}
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await table.getByText( 'Save the post to keep these results' ).waitFor();
+	await save( page );
+	await table.getByText( 'the post has these results' ).waitFor( { timeout: 15000 } );
+	const answered = await openReader( quiet.url );
+	check(
+		'A wrong disqualification that is deleted after the end asks first',
+		isSame && ( await answered.read() ) === '1 Cy, 2 Dee, 3 Ann, 4 Bob',
+		isSame + ' ' + ( await answered.read() )
+	);
+}
+
 for ( const page of Object.values( editors ) ) {
 	await page.close();
 }
 runPHP(
-	`foreach ( array( ${ [ circuit.id, endurance.id, rally.id ].join() } ) as $id ) { wp_delete_post( $id, true ); } $result = true;`
+	`foreach ( array( ${ [ circuit.id, endurance.id, rally.id, quiet.id ].join() } ) as $id ) { wp_delete_post( $id, true ); } $result = true;`
 );
 await end();

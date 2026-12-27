@@ -852,7 +852,8 @@
 	 * @param {Object} before The table: rows, columns and groupByClass.
 	 * @param {Object} after  The new one. See readResults().
 	 * @return {?Object} Rows and columns, the names of cars that run and are not in the new
-	 *                   order, and the columns that lost something. Null when it is about
+	 *                   order, of those in it that are still out or run again, and the
+	 *                   columns that lost something. Null when it is about
 	 *                   other cars.
 	 */
 	function mergeResults( before, after ) {
@@ -877,6 +878,8 @@
 		const lastRunning = after.rows.findLastIndex(
 			( row ) => ! hasState( row ) && ! hasState( pairs.get( row ) ?? {} )
 		);
+		const stillOut = [];
+		const backIn = [];
 		const items = after.rows.map( ( row, index ) => {
 			const match = pairs.get( row );
 			if ( ! match ) {
@@ -895,6 +898,9 @@
 			}
 			if ( fastest && ! has( 'best' ) ) {
 				next.fastest = fastest;
+			}
+			if ( state && ! hasState( row ) ) {
+				( index > lastRunning ? stillOut : backIn ).push( getCar( next ) );
 			}
 			if ( state && ! hasState( row ) && index > lastRunning ) {
 				next = setState( next, state );
@@ -994,6 +1000,8 @@
 				),
 			isGrouped,
 			missing: absent.map( ( { row } ) => getCar( row ) ),
+			stillOut,
+			backIn,
 			cleared: before.columns.filter(
 				( key ) => ! has( key ) && count( rows, key ) < count( old, key )
 			),

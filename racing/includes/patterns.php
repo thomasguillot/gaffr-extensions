@@ -75,23 +75,23 @@ function gaffr_racing_standings( $caption, $name, $is_teams = false ) {
  * @return string[] Blocks, keyed by the slug of the pattern.
  */
 function gaffr_racing_pattern_contents() {
-	$liveblog = gaffr_racing_block( 'gaffr/liveblog', gaffr_racing_attributes( 'gaffr/liveblog' ) );
+	$liveblog = static fn( $unit ) => gaffr_racing_block( 'gaffr/liveblog', gaffr_racing_attributes( 'gaffr/liveblog' ) + array( 'unit' => $unit ) );
 	return array(
 		'race'         => gaffr_racing_paragraph( __( 'Who won, and where was the race decided?', 'gaffr-racing' ) )
 			. gaffr_racing_results_block( 'race', __( 'Race results', 'gaffr-racing' ) )
 			. gaffr_racing_heading( __( 'As it happened', 'gaffr-racing' ) )
-			. $liveblog
+			. $liveblog( 'lap' )
 			. gaffr_racing_heading( __( 'Qualifying', 'gaffr-racing' ) )
 			. gaffr_racing_results_block( 'qualifying', __( 'Qualifying results', 'gaffr-racing' ) ),
 		'endurance'    => gaffr_racing_paragraph( __( 'Who leads each class, and what changed in the last hour?', 'gaffr-racing' ) )
 			. gaffr_racing_results_block( 'endurance', __( 'Results by class', 'gaffr-racing' ) )
 			. gaffr_racing_heading( __( 'Hour by hour', 'gaffr-racing' ) )
-			. $liveblog,
+			. $liveblog( 'hour' ),
 		'rally'        => gaffr_racing_paragraph( __( 'Who leads, and by how much?', 'gaffr-racing' ) )
 			. gaffr_racing_results_block( 'rally', __( 'Overall classification', 'gaffr-racing' ) )
 			. gaffr_racing_results_block( 'rally', __( 'Stage times', 'gaffr-racing' ), true )
 			. gaffr_racing_heading( __( 'Stage by stage', 'gaffr-racing' ) )
-			. $liveblog,
+			. $liveblog( 'stage' ),
 		'championship' => gaffr_racing_standings( __( 'Drivers', 'gaffr-racing' ), __( 'Driver', 'gaffr-racing' ) )
 			. gaffr_racing_standings( __( 'Teams', 'gaffr-racing' ), __( 'Team', 'gaffr-racing' ), true ),
 	);

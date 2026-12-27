@@ -32,6 +32,14 @@
 	white-space: nowrap;
 }
 
+.wp-block-gaffr-racing-results .gaffr-racing-results__progress {
+	font-family: var(--gaffr-font-numeric, inherit);
+	font-variant-numeric: var(--gaffr-font-variant-numeric, tabular-nums);
+	font-weight: 700;
+	line-height: 1.25;
+	margin: 0 0 0.75em;
+}
+
 .gaffr-racing-results__scroll {
 	overflow-x: auto;
 	position: relative;

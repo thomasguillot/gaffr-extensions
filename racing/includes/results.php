@@ -446,13 +446,14 @@ function gaffr_racing_render_results( $attributes ) {
 	$note       = gaffr_racing_text( $attributes, 'note' );
 	$caption_id = wp_unique_id( 'gaffr-racing-results-' );
 	return sprintf(
-		'<div %1$s><div class="gaffr-racing-results__scroll" role="region" aria-labelledby="%2$s" tabindex="0"><table class="gaffr-racing-results__table"><caption><span id="%2$s" class="gaffr-racing-results__caption">%3$s</span>%4$s</caption><thead><tr>%5$s</tr></thead>%6$s</table></div></div>',
+		'<div %1$s>%7$s<div class="gaffr-racing-results__scroll" role="region" aria-labelledby="%2$s" tabindex="0"><table class="gaffr-racing-results__table"><caption><span id="%2$s" class="gaffr-racing-results__caption">%3$s</span>%4$s</caption><thead><tr>%5$s</tr></thead>%6$s</table></div></div>',
 		get_block_wrapper_attributes(),
 		esc_attr( $caption_id ),
 		esc_html( '' === $caption ? __( 'Results', 'gaffr-racing' ) : $caption ),
 		'' === $note ? '' : '<span class="gaffr-racing-results__note">' . esc_html( $note ) . '</span>',
 		$head,
-		$body
+		$body,
+		isset( $attributes['progress'] ) && is_array( $attributes['progress'] ) ? gaffr_racing_render_progress( $attributes['progress'] ) : ''
 	);
 }
 
