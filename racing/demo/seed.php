@@ -133,7 +133,7 @@ gaffr_racing_demo_post(
 |    |19|Mika Solvane   |Varrick    |8 |51|+1 lap     |2|1:24.510|6
 |    |2 |Edda Rourke    |Brindlecott|7 |51|+1 lap     |2|1:24.638|4
 9|dnf|63|Lio Brandvane  |Sunderly   |11|49|Clutch     |2|1:25.015|2
-|dnf |77|Anneke Torvill |Sunderly   |6 |23|Collision  |1|1:24.733|
+|dnf |77|Anneke Torvill |Sunderly   |6 |23|Collision with number 2 at the hairpin|1|1:24.733|
 |dsq |10|Cato Immerling |Halvorne   |10|52|Fuel sample|2|1:24.120|
 |dns |21|Wren Ashgrove  |Halvorne   |12|  |Gearbox    | |        |
 '

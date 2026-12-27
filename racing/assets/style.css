@@ -94,11 +94,13 @@
 .gaffr-racing-results__table tbody td {
 	font-family: var(--gaffr-font-numeric, inherit);
 	font-variant-numeric: var(--gaffr-font-variant-numeric, tabular-nums);
-	unicode-bidi: plaintext;
+}
+
+:where(.wp-block-gaffr-racing-results tbody .gaffr-racing-results__position) {
+	font-weight: 700;
 }
 
 .gaffr-racing-results__table .gaffr-racing-results__position {
-	font-weight: 700;
 	min-inline-size: 2.2em;
 	padding-inline-start: 0;
 }
@@ -140,6 +142,7 @@
 
 .gaffr-racing-results__table .gaffr-racing-results__name {
 	inline-size: 100%;
+	min-inline-size: 7em;
 	overflow-wrap: anywhere;
 	padding-inline-start: 0.75rem;
 	text-align: start;
@@ -180,9 +183,9 @@
 	font-family: inherit;
 }
 
-.gaffr-racing-results__table .is-words {
-	max-inline-size: 9em;
-	min-inline-size: 5em;
+.gaffr-racing-results__table .is-long {
+	min-inline-size: 6.5em;
+	overflow-wrap: anywhere;
 	white-space: normal;
 }
 
