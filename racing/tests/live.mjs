@@ -889,6 +889,9 @@ const quiet = makePost( 'Live test: quiet laps', [
 	const unasked = await openReader( quiet.url );
 	const isSame = ( await unasked.read() ) === '1 Dee, 2 Ann, 3 Bob, DSQ Cy';
 	if ( SHOTS ) {
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
 		await table.evaluate( ( element ) => element.scrollIntoView( { block: 'center' } ) );
 		await page.screenshot( { path: SHOTS + '/live-editor-correction.png' } );
 	}
