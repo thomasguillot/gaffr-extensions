@@ -112,11 +112,11 @@ wp i18n make-pot rugby rugby/languages/gaffr-rugby.pot --slug=gaffr-rugby --excl
 
 - For Racing, put `racing` in place of `rugby` everywhere.
 - Texts are in US English, short and plain. No em dashes and no praise.
-- The [page about the extensions](https://gaffr.space.fast/extensions/) is on the website of Gaffr, which the maintainers keep in a repository of its own. Say in the pull request what has to change there. It follows after a release.
+- The [page about the extensions](https://gaffr.space.fast/extensions/) is in [the repository of the website of Gaffr](https://github.com/thomasguillot/gaffr-site), as `docs/extensions.mdx`. When your change makes it untrue, change it there, in the [second pull request](#two-pull-requests).
 
 ## Pictures
 
-This repository has no pictures. The website shows one for each extension, `racing.png` and `rugby.png`, and the docs of Gaffr show the one of Rugby. When your change makes one untrue, attach a new one to the pull request.
+This repository has no pictures. The website shows one for each extension, `racing.png` and `rugby.png`, and the docs of Gaffr show the one of Rugby. When your change makes one untrue, take it again.
 
 ### Rules for every picture
 
@@ -159,116 +159,55 @@ Alternative text:
 - **Crop:** a block with 24 pixels around, 800 pixels wide with the block in the middle. The website puts the three below each other.
 - **Format:** PNG, because they hold no photo or drawing.
 
-### Take one picture
+### Take a picture
 
-Start the site of [Racing](#install-and-check) and leave it running. It has Ipsum, the theme of a new site. Open `http://127.0.0.1:9485/wp-admin/options-permalink.php` once, or every address shows the home page.
+The scripts are in [the repository of the website](https://github.com/thomasguillot/gaffr-site). They start a throwaway WordPress with your change, take the picture and stop it. Needs Node 22.23 or later, and no account.
 
-Then run this in a second terminal, in the root of the repository. The values at the top are for the results in `racing.png`. Change them for yours. When it fails on a site that has just started, run it again:
+Commit your change first, because the scripts read a commit and not your files. Then, in the folder of this repository:
 
 ```sh
-node --input-type=module - <<'JS'
-import { chromium } from 'playwright';
-
-const site = 'http://127.0.0.1:9485';
-const path = '/racing-circuit/';
-const file = 'release/racing-results.png';
-const [ width, height, scale ] = [ 1280, 900, 2 ];
-const show = [ '.wp-block-gaffr-racing-results' ]; // What to crop to. Empty for the whole window.
-const [ edge, least ] = [ 24, 800 ]; // Room around it, and the least width of the crop.
-const insert = ''; // Editor: blocks to add.
-const select = ''; // Editor: the block to select: its name, and after a space a word it holds.
-const click = []; // Editor: buttons to press, in order.
-const sidebar = false; // Editor: whether the settings are open.
-const css = ''; // What must not show.
-
-const admin = path.startsWith( '/wp-admin/' );
-const browser = await chromium.launch();
-const context = await browser.newContext( { viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce' } );
-if ( ! admin ) {
-	await context.addCookies( [ { name: 'playground_auto_login_already_happened', value: '1', url: site } ] );
-}
-const page = await context.newPage();
-await page.goto( site + path );
-await page.waitForLoadState( 'networkidle' );
-await page.addStyleTag( { content: '#wpadminbar,.notice,.components-snackbar-list{display:none!important}html,html.wp-toolbar{margin-top:0!important;padding-top:0!important}.interface-interface-skeleton,.edit-site-layout{top:0!important}' + css } );
-if ( await page.evaluate( () => !! window.wp?.data?.select( 'core/block-editor' ) ) ) {
-	await page.waitForTimeout( 3000 );
-	await page.evaluate( ( [ text, name, isOpen ] ) => {
-		const { dispatch, select: read } = window.wp.data;
-		for ( const guide of [ 'welcomeGuide', 'welcomeGuideStyles', 'welcomeGuidePage', 'welcomeGuideTemplate' ] ) {
-			dispatch( 'core/preferences' ).set( 'core/edit-post', guide, false );
-			dispatch( 'core/preferences' ).set( 'core/edit-site', guide, false );
-		}
-		dispatch( 'core/interface' )[ isOpen ? 'enableComplementaryArea' : 'disableComplementaryArea' ]( 'core', 'edit-post/block' );
-		if ( text ) {
-			dispatch( 'core/block-editor' ).insertBlocks( window.wp.blocks.parse( text ) );
-		}
-		const blocks = read( 'core/block-editor' );
-		const [ type, word = '' ] = name.split( ' ' );
-		const id = type && blocks.getClientIdsWithDescendants().find( ( item ) => blocks.getBlockName( item ) === type && JSON.stringify( blocks.getBlockAttributes( item ) ).includes( word ) );
-		dispatch( 'core/block-editor' )[ id ? 'selectBlock' : 'clearSelectedBlock' ]( id );
-	}, [ insert, select, sidebar ] );
-	await page.waitForTimeout( 3000 );
-	await page.mouse.move( 100, 300 );
-	await page.mouse.move( width / 2, height - 2 );
-	for ( const name of click ) {
-		await page.getByRole( 'button', { name, exact: true } ).or( page.getByRole( 'menuitem', { name, exact: true } ) ).first().click();
-		await page.waitForTimeout( 1000 );
-	}
-}
-await page.evaluate( async () => {
-	for ( let y = 0; y < document.body.scrollHeight; y += 500 ) {
-		window.scrollTo( 0, y );
-		await new Promise( ( done ) => setTimeout( done, 100 ) );
-	}
-	window.scrollTo( 0, 0 );
-	await document.fonts.ready;
-	await Promise.all( [ ...document.images ].map( ( image ) => {
-		image.loading = 'eager';
-		return image.decode().catch( () => {} );
-	} ) );
-} );
-const canvas = page.frame( 'editor-canvas' ) ?? page.mainFrame();
-await canvas.addStyleTag( { content: '.editor-visual-editor__post-title-wrapper{visibility:' + ( show.length ? 'hidden' : 'visible' ) + '}' + css } );
-await page.waitForTimeout( 1000 );
-const boxes = [];
-for ( const selector of show ) {
-	const part = canvas.locator( selector ).first();
-	boxes.push( await ( ( await part.count() ) ? part : page.locator( selector ).first() ).boundingBox() );
-}
-let clip;
-if ( boxes.length ) {
-	const y = Math.max( 0, Math.min( ...boxes.map( ( box ) => box.y ) ) - edge );
-	let left = Math.min( ...boxes.map( ( box ) => box.x ) ) - edge;
-	let right = Math.max( ...boxes.map( ( box ) => box.x + box.width ) ) + edge;
-	const more = Math.max( 0, least - right + left ) / 2;
-	[ left, right ] = [ Math.max( 0, left - more ), Math.min( width, right + more ) ];
-	clip = { x: left, y, width: right - left, height: Math.max( ...boxes.map( ( box ) => box.y + box.height ) ) + edge - y };
-}
-await page.screenshot( { path: file, ...( file.endsWith( '.jpg' ) && { type: 'jpeg', quality: 86 } ), ...( clip && { clip, fullPage: ! admin } ) } );
-await browser.close();
-JS
+git clone https://github.com/thomasguillot/gaffr-site.git ../gaffr-site
+cd ../gaffr-site
+npm ci
+npx playwright-core install chromium
+EXTENSIONS_FROM=../gaffr-extensions EXTENSIONS_REF=my-branch npm run sources
+npm run pictures -- racing rugby
+git restore generated
+npm run build
 ```
+
+- Put the name of your branch in place of `my-branch`. After another commit, run it again from `npm run sources`.
+- `npm run pictures` takes the start of one name or several. Without a name it takes all of them.
+- The picture is in `images/`, such as `images/racing.png`.
+- The script says which pictures it could not take, for example because a button has another name now. Correct that in `scripts/pictures.mjs`.
+- A new picture gets an entry in `scripts/pictures.mjs`. Copy the one of a picture that is like it.
+- When the script still has another size or format than the rules above, change it for your picture.
+- `git restore generated` takes back the note of your branch. Without it the build fails.
+- The last line of the build has to say 0 problems.
+- npm 12 refuses packages from GitHub. Use `npm ci --allow-git=root` there.
+- The sites use port 9474. Set `PORT` for another one.
 
 ### Check a picture
 
 1. Look at it at full size, and at 700 pixels wide, which is how wide a page shows it. The labels that the step names can be read.
 2. Compare every label with the text of the page and with the alternative text.
 3. Go through the rules above, from the first to the last.
-4. Compare the size: `file release/racing-results.png` says how many pixels it has. The width of the window times the density is the most it can be.
+4. Compare the size: `file images/racing.png` says how many pixels it has. The width of the window times the density is the most it can be.
 5. Put it beside its neighbors on the same page of the website. Same style, same site, same people.
 
-### For maintainers
+### Two pull requests
 
-The scripts for the pictures are in the repository of the website of Gaffr. After the release, raise the version there first. For a branch that is not released, fetch it from a checkout. Then name one picture or several, by the start of their names:
+1. **Here:** the code and the docs. Say which pictures change.
+2. **On [the website](https://github.com/thomasguillot/gaffr-site):** the picture. Link to the first pull request in its text. Commit `images/`, and `scripts/` when you changed it, and nothing in `generated/`.
 
-```sh
-EXTENSIONS_FROM=/path/to/gaffr-extensions EXTENSIONS_REF=my-branch npm run sources -- extensions
-npm run pictures -- racing rugby
-npm run build    # fails on a picture that is missing
-```
+They go in this order:
 
-The script says which pictures it could not take. It does not see an ugly crop, so check each one as above.
+1. The first one is merged.
+2. A maintainer releases a version with it.
+3. The second one is merged, and a maintainer raises the version in `site.config.mjs` there and writes `generated/` again.
+4. A maintainer publishes the website. Nobody else does, and merging does not publish it.
+
+Keep the second one a draft until the release. Merged earlier, the website would show something that nobody can install.
 
 ## Commits
 
@@ -286,7 +225,7 @@ The script says which pictures it could not take. It does not see an ugly crop, 
 - The subject of a `fix` or `feat` is a line in the public changelog. Write it for the people who use the plugin: what they notice, not what you did.
 - One change in one commit, with its tests and docs.
 - Open the pull request against `main`. Say what changes for people, and list what you did not test. The branch can have any name.
-- When people can see the change, attach a picture from before and one from after to the pull request. Take the first on `main` with the same values. These are for the review, so do not commit them.
+- When people can see the change, attach a picture from before and one from after to the pull request. The one from before is in `images/` on the website, or comes from the same script with `main` as the branch.
 - Use the folder as the scope: `feat(rugby): add a kind for a scrum`. The line is then only in the changelog of that extension. A commit without a scope is in all of them.
 - All extensions have one version and are released together.
 
