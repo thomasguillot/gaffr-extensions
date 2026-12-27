@@ -24,3 +24,22 @@ test( 'an extension gets its own changes and those of all, of one version', () =
 	] );
 	assert.deepStrictEqual( getChanges( CHANGELOG, '1.1.0', 'hockey' ), [] );
 } );
+
+test( 'a change for two extensions is in both, and a breaking one once', () => {
+	const changelog = `## 2.0.0 (2026-01-03)
+
+### ⚠ BREAKING CHANGES
+
+* **rugby,hockey:** drop a kind
+
+### Features
+
+* **rugby,hockey:** drop a kind ([abc1237](https://example.test/commit/abc1237))
+`;
+	for ( const folder of [ 'rugby', 'hockey' ] ) {
+		assert.deepStrictEqual( getChanges( changelog, '2.0.0', folder ), [
+			'* Drop a kind',
+		] );
+	}
+	assert.deepStrictEqual( getChanges( changelog, '2.0.0', 'cricket' ), [] );
+} );

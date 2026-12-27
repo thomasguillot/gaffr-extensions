@@ -12,7 +12,7 @@ const { root, extensions } = require( './extensions' );
 
 /**
  * Get the lines of one version in CHANGELOG.md that are about an extension: those with
- * its folder as the scope, and those without a scope.
+ * its folder in the scope, and those without a scope.
  *
  * @param {string} changelog Contents of CHANGELOG.md.
  * @param {string} version   Version.
@@ -24,16 +24,21 @@ function getChanges( changelog, version, folder ) {
 	const section = sections.find( ( text ) =>
 		text.replace( /^\[/, '' ).startsWith( version )
 	);
-	return ( section ?? '' )
+	const lines = ( section ?? '' )
 		.split( '\n' )
 		.map( ( line ) => line.match( /^\* (?:\*\*([^*]+):\*\* )?(.+)$/ ) )
-		.filter( ( match ) => match && [ undefined, folder ].includes( match[ 1 ] ) )
+		.filter(
+			( match ) =>
+				match && ( ! match[ 1 ] || match[ 1 ].split( /, */ ).includes( folder ) )
+		)
 		.map( ( [ , , text ] ) => {
 			const plain = text
 				.replace( /,? \(\[[0-9a-f]{7,}\]\([^)]*\)\).*$/, '' )
 				.replace( /\[([^\]]+)\]\([^)]*\)/g, '$1' );
 			return '* ' + plain[ 0 ].toUpperCase() + plain.slice( 1 );
 		} );
+	// A breaking change without a note of its own is listed twice in CHANGELOG.md.
+	return [ ...new Set( lines ) ];
 }
 
 function update( file, pattern, replacement ) {
