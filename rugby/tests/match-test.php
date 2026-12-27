@@ -274,4 +274,100 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 		$this->turn_off();
 		$this->assertSame( $read(), $with );
 	}
+
+	/**
+	 * Play a match of a league in a live blog.
+	 *
+	 * @param array $options Rules of the league that are turned off.
+	 * @return string[] Rows of the table: the team, and P W D L PF PA PD BP Pts.
+	 */
+	private function read_league( $options = array() ) {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$block = static fn( $name, $attributes ) => get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' );
+		$teams = array();
+		foreach ( array( 'ash', 'elm' ) as $id ) {
+			$teams[] = array(
+				'id'   => $id,
+				'name' => ucfirst( $id ),
+			);
+		}
+		$league        = self::factory()->post->create(
+			array(
+				'post_type'    => 'gaffr_competition',
+				'post_content' => $block( 'competition', array( 'sport' => 'rugby' ) + compact( 'teams', 'options' ) ),
+			)
+		);
+		$link          = array(
+			'competition' => $league,
+			'homeTeam'    => 'ash',
+			'awayTeam'    => 'elm',
+		);
+		$this->post_id = self::factory()->post->create( array( 'post_content' => $block( 'liveblog', $link + array( 'liveblogId' => 'match-0001' ) + gaffr_rugby_attributes( 'gaffr/liveblog' ) ) . $block( 'standings', array( 'source' => 'competition' ) ) ) );
+		$this->go_to( get_permalink( $this->post_id ) );
+		$this->play(
+			array_merge(
+				array( array( '1', 'kick-off' ) ),
+				array_fill( 0, 3, array( '20', 'rugby-try', 'home' ) ),
+				array( array( '30', 'rugby-penalty-try', 'home' ) ),
+				array_fill( 0, 2, array( '50', 'rugby-try', 'away' ) ),
+				array_fill( 0, 2, array( '51', 'rugby-conversion', 'away' ) ),
+				array_fill( 0, 3, array( '60', 'rugby-penalty', 'away' ) ),
+				array( array( '80', 'full-time' ) )
+			)
+		);
+		preg_match_all( '/<tr class="gaffr-standings__row.*?<\/tr>/s', do_blocks( get_post( $this->post_id )->post_content ), $rows );
+		return array_map(
+			static function ( $row ) {
+				preg_match_all( '/<td class="gaffr-standings__(?!position)[^>]*>([^<]*)/', $row, $cells );
+				preg_match( '/__name">([^<]*)/', $row, $name );
+				return $name[1] . ' ' . implode( ' ', $cells[1] );
+			},
+			$rows[0]
+		);
+	}
+
+	/**
+	 * 22 to 23: four points for the win. The other team has four tries, with the penalty try,
+	 * and lost by one. That is a bonus point for each.
+	 */
+	public function test_league() {
+		$this->assertSame( array( 'Elm 1 1 0 0 23 22 +1 0 4', 'Ash 1 0 0 1 22 23 −1 2 2' ), $this->read_league() );
+	}
+
+	/**
+	 * A league can do without either bonus point.
+	 */
+	public function test_league_without_bonus_points() {
+		$this->assertSame( 'Ash 1 0 0 1 22 23 −1 1 1', $this->read_league( array( 'tries' => false ) )[1] );
+		$this->assertSame(
+			'Ash 1 0 0 1 22 23 −1 0 0',
+			$this->read_league(
+				array(
+					'tries' => false,
+					'close' => false,
+				)
+			)[1]
+		);
+	}
+
+	/**
+	 * Where a bonus point begins and ends: four tries, and a defeat by one to seven.
+	 */
+	public function test_bonus_points() {
+		$count = static fn( $own, $other, $tries = 0 ) => gaffr_rugby_bonus(
+			array(
+				'score' => $own,
+				'tries' => $tries,
+			),
+			array( 'score' => $other ),
+			array(
+				'options' => array(
+					'tries' => true,
+					'close' => true,
+				),
+			)
+		);
+		$this->assertSame( array( 0, 1, 1, 0, 0 ), array( $count( 10, 10 ), $count( 10, 11 ), $count( 10, 17 ), $count( 10, 18 ), $count( 11, 10 ) ) );
+		$this->assertSame( array( 0, 1, 1, 2 ), array( $count( 30, 10, 3 ), $count( 30, 10, 4 ), $count( 40, 10, 6 ), $count( 28, 30, 4 ) ) );
+	}
 }

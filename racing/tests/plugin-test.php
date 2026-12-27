@@ -102,6 +102,7 @@ class Gaffr_Racing_Plugin_Test extends WP_UnitTestCase {
 	 */
 	public function test_columns_of_standings() {
 		$columns = array_keys( gaffr_racing_sport( array() )['racing']['columns'] );
+		$this->assertArrayNotHasKey( 'table', gaffr_racing_sport( array() )['racing'], 'A race has no league of matches.' );
 		foreach ( array_diff( $columns, array( 'played', 'points' ) ) as $key ) {
 			$this->assertStringStartsWith( 'racing-', $key );
 		}

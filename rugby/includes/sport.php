@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function gaffr_rugby_sport( $sports ) {
 	$sports['rugby'] = array(
+		'label'      => __( 'Rugby', 'gaffr-rugby' ),
 		'columns'    => array(
 			'played'      => array(
 				'short' => _x( 'P', 'played', 'gaffr-rugby' ),
@@ -99,7 +100,51 @@ function gaffr_rugby_sport( $sports ) {
 			'label'  => __( 'Rugby markings', 'gaffr-rugby' ),
 			'shapes' => '<path d="M0 22h300M0 95h300M0 190h300M0 285h300M0 358h300M138 8v14M162 8v14M138 16h24M138 358v14M162 358v14M138 366h24"/>',
 		),
+		'table'      => array(
+			'win'          => 4,
+			'draw'         => 2,
+			'loss'         => 0,
+			'numbers'      => array(
+				'tries' => array(
+					'label' => __( 'Tries', 'gaffr-rugby' ),
+					'kinds' => array( 'rugby-try', 'rugby-penalty-try' ),
+				),
+			),
+			'options'      => array(
+				'tries' => __( 'Bonus point for four tries', 'gaffr-rugby' ),
+				'close' => __( 'Bonus point for a defeat by seven or fewer', 'gaffr-rugby' ),
+			),
+			'bonus'        => 'gaffr_rugby_bonus',
+			'bonus_column' => 'rugby-bonus',
+			'order'        => array( 'points', 'difference', 'for' ),
+			'words'        => array(
+				'score' => __( 'Points', 'gaffr-rugby' ),
+				'order' => __( 'Points difference, then points scored', 'gaffr-rugby' ),
+				/* translators: %s: number of a round in a league. */
+				'round' => __( 'Round %s', 'gaffr-rugby' ),
+			),
+		),
 	);
 	return $sports;
 }
 add_filter( 'gaffr_sports', 'gaffr_rugby_sport' );
+
+/**
+ * Work out the bonus points of a team in a match.
+ *
+ * @param int[] $own   Points in "score", and "tries", of the team.
+ * @param int[] $other The same of the other team.
+ * @param array $play  "options": the rules that are on.
+ * @return int
+ */
+function gaffr_rugby_bonus( $own, $other, $play ) {
+	$points = 0;
+	if ( ! empty( $play['options']['tries'] ) && ( $own['tries'] ?? 0 ) >= 4 ) {
+		++$points;
+	}
+	$behind = $other['score'] - $own['score'];
+	if ( ! empty( $play['options']['close'] ) && $behind > 0 && $behind <= 7 ) {
+		++$points;
+	}
+	return $points;
+}
