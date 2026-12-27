@@ -78,11 +78,14 @@ class Gaffr_Rugby_Plugin_Test extends WP_UnitTestCase {
 					$this->assertNotNull( $type, $block['blockName'] );
 					$this->assertSame( array(), array_diff_key( $block['attrs'], $type->attributes ), $block['blockName'] );
 					$this->assertArrayNotHasKey( 'liveblogId', $block['attrs'] );
+					if ( 'core/tabs' === $block['blockName'] ) {
+						$this->assertArrayNotHasKey( 'anchor', $block['attrs'], 'WordPress would handle each arrow key twice.' );
+					}
 				}
 				$check( $block['innerBlocks'] );
 			}
 		};
-		foreach ( array( 'live-match', 'match-report' ) as $pattern ) {
+		foreach ( array( 'live-match', 'live-match-tabs', 'match-report' ) as $pattern ) {
 			$content = WP_Block_Patterns_Registry::get_instance()->get_registered( 'gaffr-rugby/' . $pattern )['content'];
 			$this->assertSame( 2, substr_count( $content, 'wp:gaffr/lineup ' ) );
 			$check( parse_blocks( $content ) );

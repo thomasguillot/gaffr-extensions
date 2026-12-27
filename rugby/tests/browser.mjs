@@ -96,7 +96,7 @@ const items = await page.evaluate( () =>
 );
 check( 'The inserter has five rugby blocks', items.length === 5, items );
 
-for ( const pattern of [ 'match-report', 'live-match' ] ) {
+for ( const pattern of [ 'match-report', 'live-match-tabs', 'live-match' ] ) {
 	const invalid = await page.evaluate( async ( slug ) => {
 		const { parse, serialize } = window.wp.blocks;
 		const patterns = await window.wp.data
