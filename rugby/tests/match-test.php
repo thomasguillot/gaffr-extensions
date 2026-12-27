@@ -236,6 +236,14 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A narrow table drops the column with the lowest priority first. Gaffr gives won,
+	 * drawn and lost 70, and the bonus points stay longer than those.
+	 */
+	public function test_bonus_points_in_a_narrow_table() {
+		$this->assertSame( 75, gaffr_rugby_sport( array() )['rugby']['columns']['rugby-bonus']['priority'] );
+	}
+
+	/**
 	 * A soccer post is the same with and without the plugin.
 	 */
 	public function test_soccer_on_the_same_site() {
