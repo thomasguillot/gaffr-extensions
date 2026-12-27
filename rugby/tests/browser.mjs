@@ -196,27 +196,41 @@ check(
 );
 check( 'No errors in the console', ! problems.length, problems );
 
+// Played, the difference and the points are there first. The bonus points come next, before
+// wins, draws and losses.
 const phone = await browser.newPage( {
 	ignoreHTTPSErrors: true,
-	viewport: { width: 430, height: 900 },
+	viewport: { width: 390, height: 900 },
 } );
 await phone.goto( SITE + '/seven-tides-table/' );
-const headings = await phone
-	.locator( '.gaffr-standings__table thead th' )
-	.evaluateAll( ( cells ) =>
-		cells
-			.filter(
-				( cell ) =>
-					window.getComputedStyle( cell ).visibility === 'visible'
-			)
-			.map( ( { firstElementChild: short } ) => short?.textContent )
-			.slice( 2 )
-			.join( ' ' )
-	);
+const shown = [];
+for ( let width = 390; width <= 900; width += 10 ) {
+	await phone.setViewportSize( { width, height: 900 } );
+	const headings = await phone
+		.locator( '.gaffr-standings__table thead th' )
+		.evaluateAll( ( cells ) =>
+			cells
+				.filter(
+					( cell ) =>
+						window.getComputedStyle( cell ).visibility === 'visible'
+				)
+				.map(
+					( { firstElementChild: short } ) => short?.textContent
+				)
+				.slice( 2 )
+				.join( ' ' )
+		);
+	if ( shown.at( -1 )?.headings !== headings ) {
+		shown.push( { width, headings } );
+	}
+}
 check(
-	'A table on a large phone has the bonus points',
-	headings === 'P PD BP Pts',
-	headings
+	'A table on a phone has the most telling columns, and the bonus points next',
+	shown
+		.map( ( { headings } ) => headings )
+		.join()
+		.startsWith( 'P PD Pts,P PD BP Pts,' ),
+	JSON.stringify( shown )
 );
 await phone.close();
 
