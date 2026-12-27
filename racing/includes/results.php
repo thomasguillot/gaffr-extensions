@@ -146,7 +146,7 @@ function gaffr_racing_get_seconds( $text ) {
 
 /**
  * Find the rows with the fastest lap: as an entry of the live blog says, or else the best
- * time.
+ * time. A car that is disqualified loses its laps with its result.
  *
  * @param array[] $rows Rows.
  * @return int[] Their keys. More than one only when they have the same time, and none when
@@ -154,6 +154,7 @@ function gaffr_racing_get_seconds( $text ) {
  *               one of them cannot be read, since it could be the fastest.
  */
 function gaffr_racing_get_fastest( $rows ) {
+	$rows   = array_filter( $rows, static fn( $row ) => 'dsq' !== gaffr_racing_get_state( $row ) );
 	$chosen = array_keys( array_filter( $rows, static fn( $row ) => ! empty( $row['fastest'] ) ) );
 	if ( $chosen ) {
 		return $chosen;

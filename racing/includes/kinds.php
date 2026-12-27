@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Every slug starts with "racing-", because it is saved with the entries, and every kind
  * has the sport, so that posts about other sports do not offer it. None has a team or
- * points, because a race has no two sides. Those with a subject change the results that
+ * points, because a race has no two sides. Those with a driver change the results that
  * follow the live blog. See includes/follow.php.
  *
  * @param array[] $kinds Kinds, keyed by slug.
@@ -42,25 +42,28 @@ function gaffr_racing_kinds( $kinds ) {
 		'racing-finish'             => array( __( 'Finish', 'gaffr-racing' ), 'racing-finish' ),
 	);
 	$driver = _x( 'Driver or car', 'whom an entry is about', 'gaffr-racing' );
+	$place  = array(
+		'player'     => $driver,
+		'value'      => __( 'New place', 'gaffr-racing' ),
+		/* translators: %s: place, such as 1. */
+		'value_text' => _x( 'P%s', 'place in a race', 'gaffr-racing' ),
+	);
 	$fields = array(
-		'racing-overtake'         => array(
-			'subject'    => $driver,
-			'value'      => __( 'New place', 'gaffr-racing' ),
-			/* translators: %s: place, such as 1. */
-			'value_text' => _x( 'P%s', 'place in a race', 'gaffr-racing' ),
-		),
-		'racing-pit-stop'         => array( 'subject' => $driver ),
+		'racing-overtake'         => $place,
+		'racing-incident'         => $place,
+		'racing-penalty'          => $place,
+		'racing-pit-stop'         => array( 'player' => $driver ),
 		'racing-fastest-lap'      => array(
-			'subject' => $driver,
-			'value'   => __( 'Lap time', 'gaffr-racing' ),
+			'player' => $driver,
+			'value'  => __( 'Lap time', 'gaffr-racing' ),
 		),
 		'racing-retirement'       => array(
-			'subject' => $driver,
-			'value'   => __( 'Reason', 'gaffr-racing' ),
+			'player' => $driver,
+			'value'  => __( 'Reason', 'gaffr-racing' ),
 		),
 		'racing-disqualification' => array(
-			'subject' => $driver,
-			'value'   => __( 'Reason', 'gaffr-racing' ),
+			'player' => $driver,
+			'value'  => __( 'Reason', 'gaffr-racing' ),
 		),
 	);
 	$racing = array();

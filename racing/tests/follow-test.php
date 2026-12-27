@@ -91,7 +91,8 @@ class Gaffr_Racing_Follow_Test extends WP_UnitTestCase {
 	public function test_change_of_place() {
 		$rows = $this->rows( 'Ann', 'Bob', 'Cy', 'Dee' );
 		$this->assertSame( '1 Cy, 2 Ann, 3 Bob, 4 Dee', $this->table( $rows, array( $this->entry( 'overtake', 'Cy', '1' ) ) ) );
-		$this->assertSame( '1 Bob, 2 Cy, 3 Ann, 4 Dee', $this->table( $rows, array( $this->entry( 'overtake', 'Ann', 'P3' ) ) ) );
+		$this->assertSame( '1 Bob, 2 Cy, 3 Ann, 4 Dee', $this->table( $rows, array( $this->entry( 'penalty', 'Ann', 'P3' ) ) ) );
+		$this->assertSame( '1 Bob, 2 Ann, 3 Cy, 4 Dee', $this->table( $rows, array( $this->entry( 'incident', 'Ann', '2nd' ), $this->entry( 'penalty', 'Bob' ), $this->entry( 'incident' ) ) ) );
 		$this->assertSame( '1 Dee, 2 Cy, 3 Ann, 4 Bob', $this->table( $rows, array( $this->entry( 'overtake', 'Cy', '1' ), $this->entry( 'overtake', 'Dee', '1' ) ) ) );
 	}
 
@@ -157,7 +158,7 @@ class Gaffr_Racing_Follow_Test extends WP_UnitTestCase {
 		) as $text => $found ) {
 			$this->assertSame( $found, gaffr_racing_find_row( $rows, (string) $text ), $text );
 		}
-		$this->assertSame( array( '8 Quillgate', '7 Quillgate', 'Varrick & Sons' ), array_column( gaffr_racing_get_subjects( array( 'rows' => $rows ) ), 'value' ) );
+		$this->assertSame( array( '8 Quillgate', '7 Quillgate', 'Varrick & Sons' ), array_column( gaffr_racing_get_drivers( array( 'rows' => $rows ) ), 'value' ) );
 	}
 
 	/**
@@ -177,7 +178,7 @@ class Gaffr_Racing_Follow_Test extends WP_UnitTestCase {
 			array( 'number' => '6' ),
 			array( 'name' => '4' )
 		);
-		foreach ( gaffr_racing_get_subjects( array( 'rows' => $rows ) ) as $subject ) {
+		foreach ( gaffr_racing_get_drivers( array( 'rows' => $rows ) ) as $subject ) {
 			$this->assertIsInt( gaffr_racing_find_row( $rows, $subject['value'] ), $subject['value'] );
 		}
 	}
@@ -196,9 +197,9 @@ class Gaffr_Racing_Follow_Test extends WP_UnitTestCase {
 			)
 		);
 		$entries = array( $this->entry( 'retirement', 'Bob', 'Gearbox' ), $this->entry( 'disqualification', 'Ann' ) );
-		$this->assertSame( '1 Cy -, dsq Ann -, dnf Bob Gearbox, dns Dee -', $this->table( $rows, $entries, false, 'time' ) );
+		$this->assertSame( '1 Cy -, dnf Bob Gearbox, dns Dee -, dsq Ann -', $this->table( $rows, $entries, false, 'time' ) );
 		array_shift( $entries );
-		$this->assertSame( '1 Bob, 2 Cy, dsq Ann, dns Dee', $this->table( $rows, $entries ) );
+		$this->assertSame( '1 Bob, 2 Cy, dns Dee, dsq Ann', $this->table( $rows, $entries ) );
 	}
 
 	/**
@@ -311,6 +312,155 @@ class Gaffr_Racing_Follow_Test extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( '11 Bob, 12 Ann', $this->table( $part, array( $this->entry( 'overtake', 'Bob', '11' ) ) ) );
+	}
+
+	/**
+	 * The first place is never empty: the next car takes it, whether positions are counted
+	 * or typed.
+	 */
+	public function test_somebody_is_first() {
+		$typed = array();
+		foreach ( array( 'Ann', 'Bob', 'Cy', 'Dee' ) as $index => $name ) {
+			$typed[] = array(
+				'name'          => $name,
+				'class'         => 'GT',
+				'position'      => (string) ( $index + 1 ),
+				'classPosition' => (string) ( $index + 1 ),
+			);
+		}
+		foreach ( array( false, true ) as $by_class ) {
+			$this->assertSame( '1 Bob, 2 Cy, 3 Dee, dnf Ann', $this->table( $typed, array( $this->entry( 'retirement', 'Ann' ) ), $by_class ) );
+			$this->assertSame( '1 Dee, 2 Bob, 3 Cy, dnf Ann', $this->table( $typed, array( $this->entry( 'retirement', 'Ann' ), $this->entry( 'overtake', 'Dee', '1' ) ), $by_class ) );
+		}
+		$tie = $this->rows(
+			'Ann',
+			array(
+				'name'     => 'Bob',
+				'position' => '=2',
+			),
+			array(
+				'name'     => 'Cy',
+				'position' => '=2',
+			),
+			'Dee'
+		);
+		$this->assertSame( '=1 Bob, =1 Cy, 3 Dee, dsq Ann', $this->table( $tie, array( $this->entry( 'disqualification', 'Ann' ) ) ) );
+		$part = $this->rows(
+			array(
+				'name'     => 'Ann',
+				'position' => '11',
+			),
+			array(
+				'name'     => 'Bob',
+				'position' => '12',
+			)
+		);
+		$this->assertSame( '11 Bob, dnf Ann', $this->table( $part, array( $this->entry( 'retirement', 'Ann' ) ) ) );
+	}
+
+	/**
+	 * A car that stopped and was classified keeps a place, right behind the others.
+	 */
+	public function test_classified_after_a_stop() {
+		$rows = $this->rows(
+			'Ann',
+			'Bob',
+			'Cy',
+			array(
+				'name'     => 'Dee',
+				'state'    => 'dnf',
+				'position' => '4',
+			)
+		);
+		$this->assertSame( '1 Bob, 2 Ann, 3 Cy, 4 Dee', $this->table( $rows, array( $this->entry( 'overtake', 'Bob', '1' ) ) ) );
+		$this->assertSame( '1 Bob, 2 Cy, 3 Dee, dsq Ann', $this->table( $rows, array( $this->entry( 'disqualification', 'Ann' ) ) ) );
+		$this->assertSame( '1 Cy, 2 Dee, dnf Bob, dsq Ann', $this->table( $rows, array( $this->entry( 'retirement', 'Bob' ), $this->entry( 'disqualification', 'Ann' ) ) ) );
+	}
+
+	/**
+	 * Laps, points and intervals go when they are no longer true, and stay otherwise.
+	 */
+	public function test_values_that_are_no_longer_true() {
+		$rows = array();
+		foreach ( array(
+			array( 'Ann', '304', '25', '' ),
+			array( 'Bob', '304', '18', '+1.2' ),
+			array( 'Cy', '302', '15', '+2 laps' ),
+			array( 'Dee', '302', '12', '+3.4' ),
+			array( 'Eve', '301', '10', '+1 lap' ),
+		) as $row ) {
+			$rows[] = array_filter( array_combine( array( 'name', 'laps', 'points', 'interval' ), $row ) );
+		}
+		$this->assertSame( '1 Ann 304 25 -, 2 Cy - - -, 3 Bob - - -, 4 Dee 302 12 -, 5 Eve 301 10 +1 lap', $this->table( $rows, array( $this->entry( 'overtake', 'Cy', '2' ) ), false, 'laps', 'points', 'interval' ) );
+		$this->assertSame( '1 Ann 304 25 -, 2 Bob 304 18 +1.2, 3 Dee 302 - -, 4 Cy 302 - -, 5 Eve 301 10 -', $this->table( $rows, array( $this->entry( 'overtake', 'Dee', '3' ) ), false, 'laps', 'points', 'interval' ) );
+		$this->assertSame( '1 Ann 304 25 -, 2 Bob 304 18 +1.2, 3 Dee 302 - -, 4 Eve 301 - +1 lap, dsq Cy 302 - -', $this->table( $rows, array( $this->entry( 'disqualification', 'Cy' ) ), false, 'laps', 'points', 'interval' ) );
+		$this->assertStringNotContainsString( '18', $this->table( $rows, array( $this->entry( 'disqualification', 'Ann' ) ), false, 'points' ) );
+	}
+
+	/**
+	 * A disqualified car loses the fastest lap, whether it was entered or read from times.
+	 */
+	public function test_fastest_lap_of_a_disqualified_car() {
+		$rows  = array();
+		$laps  = array(
+			'Ann' => '1:20.1',
+			'Bob' => '1:20.5',
+			'Cy'  => '1:21.0',
+		);
+		$marks = function ( $entries ) use ( &$rows ) {
+			$rows_after = $this->follow( $rows, $entries )['attributes']['rows'];
+			return implode( ' ', array_map( static fn( $index ) => $rows_after[ $index ]['name'], gaffr_racing_get_fastest( $rows_after ) ) );
+		};
+		foreach ( $laps as $name => $best ) {
+			$rows[] = compact( 'name', 'best' );
+		}
+		$this->assertSame( 'Ann', $marks( array() ) );
+		$this->assertSame( 'Bob', $marks( array( $this->entry( 'disqualification', 'Ann' ) ) ) );
+		$this->assertSame( 'Bob', $marks( array( $this->entry( 'fastest-lap', 'Ann', '1:19.9' ), $this->entry( 'disqualification', 'Ann' ) ) ) );
+		$this->assertSame( 'Ann', $marks( array( $this->entry( 'fastest-lap', 'Ann', '1:19.9' ), $this->entry( 'retirement', 'Ann' ) ) ) );
+	}
+
+	/**
+	 * An overtake never costs places, and only a place is read as one.
+	 */
+	public function test_what_is_no_place() {
+		$rows     = $this->rows( 'Ann', 'Bob', 'Cy', 'Dee', 'Eve' );
+		$entries  = array( $this->entry( 'overtake', 'Ann', '3' ) );
+		$problems = $this->follow( $rows, $entries )['problems'];
+		$this->assertStringContainsString( 'would lose places', $problems[ $entries[0]['id'] ] );
+		foreach ( array( '+1', '-1', '5 s', '1 lap', '0', '6' ) as $value ) {
+			$entries = array( $this->entry( 'penalty', 'Ann', $value ) );
+			$this->assertStringContainsString( 'from 1 to 5', $this->follow( $rows, $entries )['problems'][ $entries[0]['id'] ] ?? '', $value );
+		}
+		foreach ( array( '3', 'P3', 'p. 3', '3rd', '3.', '3e' ) as $value ) {
+			$this->assertSame( '1 Bob, 2 Cy, 3 Ann, 4 Dee, 5 Eve', $this->table( $rows, array( $this->entry( 'penalty', 'Ann', $value ) ) ), $value );
+		}
+	}
+
+	/**
+	 * A crew with a name that an entry has no room for is chosen by its number.
+	 */
+	public function test_long_names() {
+		$name    = str_repeat( 'Long Name / ', 8 ) . 'End';
+		$drivers = gaffr_racing_get_drivers(
+			array(
+				'rows' => array(
+					array(
+						'name'   => $name,
+						'number' => '7',
+					),
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				array(
+					'value' => '7',
+					'label' => $name,
+				),
+			),
+			$drivers
+		);
 	}
 
 	/**
