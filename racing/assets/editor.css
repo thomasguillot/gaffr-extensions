@@ -70,9 +70,16 @@
 	padding: 8px 12px;
 }
 
-.gaffr-racing-results__bar p {
+.gaffr-racing-results__texts {
 	flex: 1 1 16em;
+}
+
+.gaffr-racing-results__bar p {
 	margin: 0;
+}
+
+.gaffr-racing-results__bar p + p {
+	margin-block-start: 4px;
 }
 
 .gaffr-racing-results__buttons {

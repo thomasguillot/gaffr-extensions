@@ -51,13 +51,26 @@ Yes, when both are in the same post. The first table follows, and the block says
 
 1. Before the start, fill in or paste the grid, and save the post.
 2. During the race, choose a type such as Overtake, pick the driver, and type the new place. Publish the entry, and the table changes on every open page. A corrected or deleted entry corrects the table.
-3. To replace the whole order, paste it into the table and choose Update Results. You do not have to save the post. Only later entries change it from then on.
+3. For a new order, paste it into the table and choose Update Results. You do not have to save the post. Only later entries change it from then on. To correct an earlier one, change the table.
+4. After the race, set the live blog to Ended and save the post.
 
-These types change the table: Overtake, for any change of place, Retirement, Disqualified, Fastest lap and Pit stop. An entry without a driver changes nothing.
+These types change the table: Overtake, for a car that gains places, Penalty and Incident, for one that loses some, Retirement, Disqualified, Fastest lap and Pit stop. A penalty or an incident without a new place, and any entry without a driver, change nothing.
 
-= Why are some gaps empty? =
+= What happens to columns and cars that my new order does not have? =
 
-When a car changes places, its gap and those of the cars it passed are no longer true, so they go. With a new leader all gaps go. Paste the order again to have them back.
+They stay. Team, grid and other columns are still there after you paste a list with only positions, drivers and gaps. If a driver is not in the list, the block says so, and you choose Mark as Retired or Remove from Table.
+
+= Can I lose an order that I pasted? =
+
+It waits in your browser until you choose Update Results, also when you load the page again. The browser asks before you leave.
+
+= Why are some gaps, laps or points empty? =
+
+When a car changes places, some of its values and of those it passed are no longer true, so they go. With a new leader all gaps go. After a disqualification the points of the cars behind go too. Paste the order again to have them back.
+
+= A car is back in the race. What do I do? =
+
+Delete the entry that took it out, or select its row and choose Change status in the toolbar. In a rally, do the same when a car restarts the next day.
 
 = How does a rally follow? =
 
@@ -65,7 +78,9 @@ Paste the overall table after each stage and choose Update Results. A retirement
 
 = How do I keep the final results in the post? =
 
-When the race is over, paste the official results. Then choose Entered manually with Change source in the toolbar, and save the post. The live blog no longer changes the table.
+Set the live blog to Ended with the post open in the editor, and save the post. The table is then in the post itself, also without this plugin and after an export. If you open the post only later, choose Keep in Post in the block and save.
+
+A later entry, such as a disqualification hours after the race, still changes the table. Save the post again to keep that too. To correct an entry from before the end, change the table.
 
 = How do I enter a tie? =
 
@@ -85,7 +100,7 @@ The block marks the best one in the column Best lap, for each class. Turn that c
 
 = How do I enter a lap in the live blog? =
 
-Type "Lap 27". A number alone is a minute.
+Type its number. 27 shows as Lap 27. Other text, such as 3 h 45 or SS9, shows as typed.
 
 = Does it work out points or dropped scores? =
 
@@ -93,7 +108,7 @@ No. Every championship has its own rules, so you type them. Drivers who are leve
 
 = What happens when I turn it off? =
 
-Results stay on the page as a plain table, as they were when the post was last saved in the editor. The championship tables keep the names and points. Entries of the live blog keep their lap and text, and lose the racing labels and icons. All of it is back when you turn the plugin on again.
+Results stay on the page as a plain table, as they were when the post was last saved in the editor. Save it after the end of the live blog, or the table is the one from before the race. The championship tables keep the names and points. Entries of the live blog keep their lap and text, and lose the racing labels and icons. All of it is back when you turn the plugin on again.
 
 == Changelog ==
 

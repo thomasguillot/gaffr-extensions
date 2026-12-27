@@ -102,6 +102,14 @@ const TABLES = {
 			{ name: 'Bob', laps: '8', class: 'Grand touring' },
 		],
 	],
+	'Two that retired, with a merged status and merged laps': [
+		'<tr><th>Pos<th>Driver<th>Laps<tr><td>1<td>Ann<td>52<tr><td rowspan=2>DNF<td>Bob<td rowspan=2>31<tr><td>Cy',
+		[
+			{ name: 'Ann', laps: '52' },
+			{ name: 'Bob', laps: '31', state: 'dnf' },
+			{ name: 'Cy', laps: '31', state: 'dnf' },
+		],
+	],
 	'A list of drivers with a class over them': [
 		'<tr><th>Class<th>Driver<tr><td rowspan=2>Prototype<td>Ann<tr><td>Bob',
 		[

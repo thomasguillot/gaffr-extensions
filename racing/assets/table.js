@@ -516,7 +516,8 @@
 	 * Join the rows of one entry, where its position or number is merged over the names of
 	 * its drivers.
 	 *
-	 * Rows that share only a position are a tie, and rows that share a class are in it.
+	 * Rows that share only a position are a tie, and rows that share a class are in it. A
+	 * "DNF" over several rows is not the position of one.
 	 *
 	 * @param {Array[]}  body  Rows of cells.
 	 * @param {string[]} keys  First column that each cell is for.
@@ -533,7 +534,11 @@
 				!! row[ index ]?.from &&
 				row[ index ].from === before?.[ index ]?.from;
 			const merged = keys.filter(
-				( key, index ) => key && key !== 'class' && isMerged( index )
+				( key, index ) =>
+					key &&
+					key !== 'class' &&
+					isMerged( index ) &&
+					! readOutcome( toLine( row[ index ].text ) )
 			);
 			const isSameEntry =
 				( merged.includes( 'number' ) ||
@@ -778,6 +783,231 @@
 		return { rows, columns, labels: kept, isGrouped, ignored };
 	}
 
+	const fold = ( text ) =>
+		toText( text ).toLowerCase().replace( /\s+/g, ' ' );
+
+	const getLast = ( name ) => fold( name ).split( ' ' ).at( -1 );
+
+	/**
+	 * Whether a name is a shorter form of another one, or the same.
+	 *
+	 * @param {string} long  Name, such as "Ann Varnholt".
+	 * @param {string} short Name, such as "A. Varnholt" or "VARNHOLT".
+	 * @return {boolean} Whether it is.
+	 */
+	const isShort = ( long, short ) =>
+		fold( long ) === fold( short ) ||
+		( getLast( long ) === getLast( short ) &&
+			( ! fold( short ).includes( ' ' ) ||
+				( /^\p{L}\.? /u.test( fold( short ) ) &&
+					fold( long )[ 0 ] === fold( short )[ 0 ] ) ) );
+
+	/**
+	 * Find the row of the same car in another table.
+	 *
+	 * By number, or else by name. Timing pages shorten names to "A. Varnholt" or "VARNHOLT",
+	 * so a last name is enough when only one car has it.
+	 *
+	 * @param {Object}   row  Row.
+	 * @param {Object[]} rows Rows to search.
+	 * @return {?Object} Row.
+	 */
+	function findCar( row, rows ) {
+		const tests = [
+			( other ) =>
+				toText( row.number ) &&
+				fold( other.number ) === fold( row.number ) &&
+				fold( other.name ) === fold( row.name ),
+			( other ) =>
+				toText( row.name ) &&
+				fold( other.name ) === fold( row.name ) &&
+				( ! toText( row.number ) || ! toText( other.number ) ),
+			( other ) =>
+				toText( row.number ) && fold( other.number ) === fold( row.number ),
+			( other ) =>
+				toText( row.name ) &&
+				toText( other.name ) &&
+				( ! toText( row.number ) || ! toText( other.number ) ) &&
+				( isShort( other.name, row.name ) ||
+					isShort( row.name, other.name ) ),
+		];
+		for ( const test of tests ) {
+			const found = rows.filter( test );
+			if ( found.length ) {
+				return found.length === 1 ? found[ 0 ] : null;
+			}
+		}
+		return null;
+	}
+
+	const DISTANCES = [ 'time', 'gap', 'interval' ];
+
+	/**
+	 * Bring a new running order into a table that is already there.
+	 *
+	 * What the new one does not have stays, unless the new order makes it wrong: the rules
+	 * are those of an entry, in includes/follow.php. Cars that it does not have stay behind
+	 * the others.
+	 *
+	 * @param {Object} before The table: rows, columns and groupByClass.
+	 * @param {Object} after  The new one. See readResults().
+	 * @return {?Object} Rows and columns, the names of cars that run and are not in the new
+	 *                   order, and the columns that lost something. Null when it is about
+	 *                   other cars.
+	 */
+	function mergeResults( before, after ) {
+		const old = before.rows.filter( isShown );
+		const pairs = new Map();
+		for ( const row of after.rows ) {
+			const match = findCar( row, old );
+			if ( match && ! [ ...pairs.values() ].includes( match ) ) {
+				pairs.set( row, match );
+			}
+		}
+		if ( pairs.size * 2 < Math.min( old.length, after.rows.length ) ) {
+			return null;
+		}
+
+		const has = ( key ) => after.rows.some( ( row ) => toText( row[ key ] ) );
+		const isGrouped = after.isGrouped || !! before.groupByClass;
+		const placesBefore = getPositions( old, isGrouped );
+		const placeOf = ( row ) => placesBefore[ old.indexOf( row ) ];
+		const read = ( place ) => Number( place?.match( /\d+/ )?.[ 0 ] ?? 0 );
+		// A list can have those that are out at its end without saying so.
+		const lastRunning = after.rows.findLastIndex(
+			( row ) => ! hasState( row ) && ! hasState( pairs.get( row ) ?? {} )
+		);
+		const items = after.rows.map( ( row, index ) => {
+			const match = pairs.get( row );
+			if ( ! match ) {
+				return { row };
+			}
+			const { position, classPosition, change, state, fastest, ...kept } =
+				match;
+			let next = { ...kept, ...row };
+			// The name can be that of the team, and the list has who drives now.
+			const names = [ kept.name, ...toText( kept.crew ).split( '/' ) ];
+			if (
+				toText( kept.name ) &&
+				names.some( ( name ) => isShort( toText( name ), toText( row.name ) ) )
+			) {
+				next.name = kept.name;
+			}
+			if ( fastest && ! has( 'best' ) ) {
+				next.fastest = fastest;
+			}
+			if ( state && ! hasState( row ) && index > lastRunning ) {
+				next = setState( next, state );
+				delete next.position;
+				delete next.classPosition;
+			}
+			if ( DISTANCES.some( has ) || hasState( next ) ) {
+				DISTANCES.forEach( ( key ) => {
+					next[ key ] = row[ key ];
+				} );
+			}
+			if ( hasState( next ) && hasState( match ) ) {
+				// Why it is out.
+				next.time ??= match.time;
+			}
+			return { row: next, match };
+		} );
+		const missing = old
+			.filter( ( row ) => ! [ ...pairs.values() ].includes( row ) )
+			.map( ( match ) => {
+				const { position, classPosition, change, ...row } = match;
+				return { row, match };
+			} );
+		const isOut = ( { row } ) => hasState( row );
+		const isRunning = ( item ) => ! isOut( item );
+		// A list can also be the second page of a longer one.
+		const start = read( getPositions( after.rows, after.isGrouped )[ 0 ] );
+		const isAhead = ( { match } ) => read( placeOf( match ) ) < start;
+		const absent = missing.filter( isRunning );
+		const all = [
+			...absent.filter( isAhead ),
+			...items.filter( isRunning ),
+			...absent.filter( ( item ) => ! isAhead( item ) ),
+			...items.filter( isOut ),
+			...missing.filter( isOut ),
+		];
+
+		// The places tell which of the old values are no longer true.
+		const places = getPositions( all.map( ( { row } ) => row ), isGrouped );
+		const getGroup = ( { row } ) => ( isGrouped ? toText( row.class ) : '' );
+		const newLeaders = new Set();
+		const lastLaps = new Map();
+		const wrongLaps = new Set();
+		all.forEach( ( item, index ) => {
+			const group = getGroup( item );
+			item.hasMoved =
+				! item.match ||
+				hasState( item.row ) !== hasState( item.match ) ||
+				placeOf( item.match ) !== places[ index ];
+			if ( item.hasMoved && read( places[ index ] ) === 1 ) {
+				newLeaders.add( group );
+			}
+			const laps = toText( item.row.laps );
+			if ( isRunning( item ) && /^\d+$/.test( laps ) ) {
+				if ( Number( laps ) > ( lastLaps.get( group ) ?? Infinity ) ) {
+					wrongLaps.add( group );
+				}
+				lastLaps.set( group, Number( laps ) );
+			}
+		} );
+		const lastMoved = new Map();
+		const rows = all.map( ( item ) => {
+			const group = getGroup( item );
+			const next = { ...item.row };
+			const drop = ( key ) => {
+				if ( ! has( key ) ) {
+					delete next[ key ];
+				}
+			};
+			if ( item.hasMoved ) {
+				drop( 'points' );
+				if ( wrongLaps.has( group ) ) {
+					drop( 'laps' );
+				}
+			}
+			if ( isRunning( item ) ) {
+				if ( item.hasMoved || newLeaders.has( group ) ) {
+					DISTANCES.forEach( drop );
+				} else if ( lastMoved.get( group ) ) {
+					drop( 'interval' );
+				}
+				lastMoved.set( group, item.hasMoved );
+			}
+			return Object.fromEntries(
+				Object.entries( next ).filter( ( [ , value ] ) => value !== undefined )
+			);
+		} );
+
+		const count = ( list, key ) =>
+			list.filter( ( row ) => toText( row[ key ] ) ).length;
+		return {
+			rows,
+			columns: Object.keys( HEADINGS )
+				.concat( PARTS )
+				.filter( ( key ) =>
+					[ ...before.columns, ...after.columns ].includes( key )
+				),
+			isGrouped,
+			missing: absent.map( ( { row } ) => getCar( row ) ),
+			cleared: before.columns.filter(
+				( key ) => ! has( key ) && count( rows, key ) < count( old, key )
+			),
+		};
+	}
+
+	/**
+	 * Get the name of a car for a message.
+	 *
+	 * @param {Object} row Row.
+	 * @return {string} Name, or number.
+	 */
+	const getCar = ( row ) => toText( row.name ) || '#' + toText( row.number );
+
 	/**
 	 * Fill cells from a table without headings.
 	 *
@@ -808,11 +1038,13 @@
 
 	window.gaffrRacing = {
 		fillCells,
+		getCar,
 		getCells,
 		getPositions,
 		isByClass,
 		isList,
 		isShown,
+		mergeResults,
 		readResults,
 		setState,
 		tidyRow,

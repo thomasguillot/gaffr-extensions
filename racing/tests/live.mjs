@@ -34,6 +34,14 @@ const publishElsewhere = ( id, entry ) =>
 		`$result = gaffr_save_entry( ${ id }, '${ LIVEBLOG }', json_decode( '${ JSON.stringify( entry ) }', true ) )['id'];`
 	);
 
+const updateElsewhere = ( id, names ) =>
+	runPHP(
+		`wp_set_current_user( get_users( array( 'role' => 'administrator' ) )[0]->ID ); $result = gaffr_update_follower( ${ id }, '${ LIVEBLOG }', '${ RESULTS }', array( 'rows' => array_map( static fn( $name ) => array( 'name' => $name ), json_decode( '${ JSON.stringify( names ) }' ) ) ) );`
+	);
+
+const getSaved = ( id ) =>
+	runPHP( `$result = array( 'html' => wp_strip_all_tags( str_replace( '</td>', ' ', implode( preg_match( '#<figure.*?</figure>#s', get_post( ${ id } )->post_content, $found ) ? $found : array() ) ) ), 'rows' => gaffr_find_block_follower( get_post( ${ id } )->post_content, '${ LIVEBLOG }', '${ RESULTS }' )['rows'] );` );
+
 async function openReader( url, options = {} ) {
 	const context = await browser.newContext( {
 		ignoreHTTPSErrors: true,
@@ -129,6 +137,18 @@ const waitFor = async ( getValue, wanted ) => {
 	}
 	return getValue();
 };
+const setStatus = async ( page, status ) => {
+	await page
+		.frameLocator( 'iframe[name="editor-canvas"]' )
+		.getByRole( 'button', { name: 'Change status' } )
+		.first()
+		.click();
+	await page
+		.getByRole( 'menuitemradio', { name: status, exact: true } )
+		.click();
+};
+const save = ( page ) =>
+	page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).savePost() );
 const isPostDirty = ( page ) =>
 	page.evaluate( () =>
 		window.wp.data.select( 'core/editor' ).isEditedPostDirty()
@@ -162,7 +182,7 @@ const circuit = makePost( 'Live test: circuit', [
 	{ caption: 'Qualifying', rows: [ { name: 'Dee' }, { name: 'Ann' } ] },
 ] );
 {
-	const { page, canvas, choose, publish } = await open( circuit.id );
+	const { page, canvas, form, choose, publish } = await open( circuit.id );
 	const reader = await openReader( circuit.url );
 	const table = canvas.locator( '.wp-block-gaffr-racing-results' ).first();
 	const readEditor = () =>
@@ -194,7 +214,22 @@ const circuit = makePost( 'Live test: circuit', [
 		} );
 	} );
 
+	check(
+		'The first field is for a lap',
+		( await form
+			.getByRole( 'textbox', { name: 'Lap, time or stage' } )
+			.getAttribute( 'placeholder' ) ) === 'Lap'
+	);
+	await form.getByRole( 'textbox', { name: 'Lap, time or stage' } ).fill( '23' );
 	await publish( 'Overtake', 'Cy', '1' );
+	check(
+		'A number alone is a lap in the editor',
+		await canvas
+			.locator( '[data-entry]' )
+			.getByText( 'Lap 23', { exact: true } )
+			.waitFor()
+			.then( () => true )
+	);
 	await reader.poll();
 	check(
 		'An overtake reaches an open page',
@@ -228,6 +263,17 @@ const circuit = makePost( 'Live test: circuit', [
 		'A screen reader hears one short message',
 		messages.length === 1 && messages[ 0 ].length < 40,
 		messages
+	);
+	// The open page can hold it back until the reader wants to see it.
+	const arriving = await openReader( circuit.url );
+	check(
+		'And on the page',
+		await arriving
+			.locator( '.gaffr-liveblog__entry' )
+			.getByText( 'Lap 23', { exact: true } )
+			.first()
+			.waitFor()
+			.then( () => true )
 	);
 	check(
 		'The table in the editor changes too, and the post does not',
@@ -321,20 +367,68 @@ const circuit = makePost( 'Live test: circuit', [
 		( await table.locator( '[data-cell="1.gap"]' ).inputValue() ) === '' &&
 			( await table.locator( '[data-cell="2.gap"]' ).inputValue() ) === '+9'
 	);
+	await page.keyboard.press( 'ControlOrMeta+Shift+z' );
+	check(
+		'Redo brings it again',
+		( await table.locator( '[data-cell="1.gap"]' ).inputValue() ) === '+5'
+	);
+	let hasAsked = false;
+	page.once( 'dialog', ( dialog ) => {
+		hasAsked = dialog.type() === 'beforeunload';
+		dialog.accept();
+	} );
+	await page.reload();
+	await form.waitFor();
+	await table.getByRole( 'button', { name: 'Update Results' } ).waitFor();
+	check(
+		'The browser asks before a change is lost, and it is still there after that',
+		hasAsked &&
+			( await table.locator( '[data-cell="1.gap"]' ).inputValue() ) === '+5' &&
+			( await table.locator( '[data-cell="2.gap"]' ).inputValue() ) === '+9'
+	);
+
 	publishElsewhere( circuit.id, {
 		kind: 'racing-overtake',
 		player: 'Cy',
 		value: '1',
 	} );
 	await table
+		.getByText( 'Entries that came in since you started' )
+		.waitFor( { timeout: 15000 } );
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await reader.poll();
+	check(
+		'An entry that came in meanwhile counts on top',
+		( await reader.read() ) === '1 Cy, 2 Dee, 3 Bob, DNF Ann',
+		await reader.read()
+	);
+
+	await waitFor( readEditor, 'Cy Dee Bob Ann' );
+	await table.locator( '[data-cell="0.pits"]' ).fill( '3' );
+	updateElsewhere( circuit.id, [ 'Bob', 'Dee', 'Cy', 'Ann' ] );
+	await table
 		.getByRole( 'button', { name: 'Keep Mine' } )
 		.waitFor( { timeout: 15000 } );
-	await table.getByRole( 'button', { name: 'Use Theirs' } ).click();
+	await publish( 'Overtake', 'Dee', '1' );
+	await table.getByRole( 'button', { name: 'Keep Mine' } ).click();
+	await reader.poll();
 	check(
-		'The editor learns of a change by someone else',
-		( await waitFor( readEditor, 'Cy Dee Bob Ann' ) ) === 'Cy Dee Bob Ann',
+		'Keep Mine replaces the table of someone else, and no entry',
+		( await reader.read() ) === '1 Dee, 2 Cy, 3 Bob, DNF Ann',
+		await reader.read()
+	);
+	await waitFor( readEditor, 'Dee Cy Bob Ann' );
+	await table.locator( '[data-cell="0.pits"]' ).fill( '4' );
+	updateElsewhere( circuit.id, [ 'Dee', 'Bob', 'Cy', 'Ann' ] );
+	await table
+		.getByRole( 'button', { name: 'Use Theirs' } )
+		.click( { timeout: 15000 } );
+	check(
+		'Use Theirs takes that of someone else',
+		( await waitFor( readEditor, 'Dee Bob Cy Ann' ) ) === 'Dee Bob Cy Ann',
 		await readEditor()
 	);
+	await publish( 'Overtake', 'Cy', '1' );
 
 	const last = canvas.locator( '[data-entry]' ).first();
 	await waitFor( () => last.innerText().then( ( text ) => text.includes( 'Cy' ) ), true );
@@ -356,7 +450,7 @@ const circuit = makePost( 'Live test: circuit', [
 		.evaluateAll( ( rows ) => rows.map( ( { dataset } ) => dataset.gaffrKey ).join( ' ' ) );
 	check(
 		'A deleted entry takes its change back, and a page without scripts has the same',
-		open_ === '1 Dee, 2 Bob, 3 Cy, DNF Ann' && printed === 'dee bob cy ann',
+		open_ === '1 Dee, 2 Bob, 3 Cy, 4 Ann' && printed === 'dee bob cy ann',
 		open_ + ' / ' + printed
 	);
 
@@ -383,12 +477,57 @@ const circuit = makePost( 'Live test: circuit', [
 			.count() ) === 0
 	);
 
-	runPHP( `$result = gaffr_update_state( ${ circuit.id }, '${ LIVEBLOG }', array( 'status' => 'ended' ) );` );
+	await page.keyboard.press( 'Escape' );
+	await setStatus( page, 'Ended' );
+	await table
+		.getByText( 'Save the post to keep these results in it.' )
+		.waitFor();
+	check(
+		'After the end the results are in the block, and the post can be saved',
+		await isPostDirty( page )
+	);
+	await save( page );
+	await table.getByText( 'the post has these results' ).waitFor( { timeout: 15000 } );
+	const final = getSaved( circuit.id );
+	check(
+		'Saving keeps them in the post, with the plain table for a site without this plugin',
+		/1\s+Cy.*2\s+Dee.*3\s+Bob.*4\s+Ann/s.test( final.html ) &&
+			final.rows.map( ( { name } ) => name ).join() === 'Cy,Dee,Bob,Ann' &&
+			! ( await isPostDirty( page ) ),
+		JSON.stringify( final )
+	);
+	if ( SHOTS ) {
+		await table.evaluate( ( element ) =>
+			element.scrollIntoView( { block: 'center' } )
+		);
+		await page.screenshot( { path: SHOTS + '/live-editor-ended.png' } );
+	}
 	await reader.poll();
 	const { requests } = reader;
 	await reader.evaluate( () => window.dispatchEvent( new window.Event( 'online' ) ) );
 	await reader.waitForTimeout( 3500 );
 	check( 'After the end nobody asks', reader.requests === requests );
+
+	await publish( 'Disqualified', 'Cy', 'Ride height' );
+	await table
+		.getByText( 'Save the post to keep these results in it.' )
+		.waitFor( { timeout: 15000 } );
+	await save( page );
+	await table.getByText( 'the post has these results' ).waitFor( { timeout: 15000 } );
+	await publish( 'Pit stop', 'Dee' );
+	await setStatus( page, 'Live' );
+	await publish( 'Pit stop', 'Dee' );
+	const later = await openReader( circuit.url );
+	check(
+		'A later entry counts, and none counts twice when the live blog goes on',
+		( await later.read() ) === '1 Dee, 2 Bob, 3 Ann, DSQ Cy' &&
+			( await later
+				.locator( '[data-gaffr-key="dee"] .gaffr-racing-results__pits' )
+				.first()
+				.textContent() ) === '2' &&
+			/1\s+Dee.*DSQ\s+Cy/s.test( getSaved( circuit.id ).html ),
+		( await later.read() ) + JSON.stringify( getSaved( circuit.id ) )
+	);
 }
 
 // An endurance race: two cars with one name, crews, and a ranking for each class.
@@ -405,7 +544,7 @@ const endurance = makePost( 'Live test: endurance', [
 	},
 ] );
 {
-	const { page, form, choose, publish } = await open( endurance.id );
+	const { page, canvas, form, choose, publish } = await open( endurance.id );
 	const reader = await openReader( endurance.url );
 	await choose( form, 'Overtake' );
 	await form.getByRole( 'combobox' ).fill( 'quill' );
@@ -437,6 +576,33 @@ const endurance = makePost( 'Live test: endurance', [
 				) ) === '7 quillgate, quillgate, brindlecott, pellworth',
 		order
 	);
+	const table = canvas.locator( '.wp-block-gaffr-racing-results' ).first();
+	await paste(
+		table.locator( '[data-cell="0.name"]' ),
+		'Pos\tNo\tDriver\tGap\n1\t8\tVarnholt\t\n2\t7\tImmerling\t+12.1\n3\t63\tMarrable\t+2 laps'
+	);
+	await table
+		.getByText( 'Not in what you pasted, and still in the table: Brindlecott.' )
+		.waitFor();
+	if ( SHOTS ) {
+		await page.screenshot( { path: SHOTS + '/live-editor-paste.png' } );
+	}
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await reader.poll();
+	const pasted = await reader.locator( '.gaffr-racing-results__table' ).innerText();
+	check(
+		'A paste without some cars and columns loses none of them',
+		[ 'Osterby', '92', 'Quillgate', 'Ashgrove', '+12.1', 'Prototype', 'Grand touring' ].every(
+			( text ) => pasted.toLowerCase().includes( text.toLowerCase() )
+		),
+		pasted
+	);
+	await paste(
+		table.locator( '[data-cell="0.name"]' ),
+		'Pos\tNo\tDriver\n1\t7\tQuillgate\n2\t8\tQuillgate\n3\t92\tBrindlecott\n4\t63\tPellworth'
+	);
+	await table.getByRole( 'button', { name: 'Update Results' } ).click();
+	await reader.poll();
 	await publish( 'Retirement', 'Pellworth', 'Fire' );
 	await reader.poll();
 	check(
@@ -486,6 +652,40 @@ const rally = makePost( 'Live test: rally', [
 		await reader.read()
 	);
 
+	await paste(
+		table.locator( '[data-cell="0.name"]' ),
+		'Pos\tDriver\n1\tVeik\n2\tMerrick'
+	);
+	check(
+		'A paste about other cars says that it replaced the table',
+		await table
+			.getByText( 'Most of these drivers were not in the table' )
+			.waitFor()
+			.then( () => true )
+	);
+	await table.getByRole( 'button', { name: 'Discard Changes' } ).click();
+	await publish( 'Penalty', 'Ondaro' );
+	runPHP(
+		`$result = gaffr_update_state( ${ rally.id }, '${ LIVEBLOG }', array( 'status' => 'ended' ) );`
+	);
+	const returning = await open( rally.id );
+	const theirs = returning.canvas
+		.locator( '.wp-block-gaffr-racing-results' )
+		.first();
+	const keep = theirs.getByRole( 'button', { name: 'Keep in Post' } );
+	await keep.waitFor();
+	const wasClean = ! ( await isPostDirty( returning.page ) );
+	await keep.click();
+	await theirs.getByText( 'Save the post to keep these results' ).waitFor();
+	check(
+		'Who opens the post after the end has a button for the results',
+		wasClean && ( await isPostDirty( returning.page ) )
+	);
+	await returning.page.close();
+	runPHP(
+		`$result = gaffr_update_state( ${ rally.id }, '${ LIVEBLOG }', array( 'status' => 'live' ) );`
+	);
+
 	await table.locator( '[data-cell="0.name"]' ).click();
 	await page.mouse.move( 300, 300 );
 	await page.mouse.move( 340, 340 );
@@ -501,6 +701,18 @@ const rally = makePost( 'Live test: rally', [
 			typed.rows[ 0 ].name === 'Ondaro' &&
 			typed.rows[ 1 ].state === 'dnf',
 		JSON.stringify( typed )
+	);
+	await table.locator( '[data-cell="0.name"]' ).fill( 'Ondaro-Bell' );
+	await save( page );
+	await page.getByRole( 'button', { name: 'Change source' } ).click();
+	await page.getByRole( 'menuitemradio', { name: 'Live blog' } ).click();
+	await save( page );
+	await publish( 'Penalty', 'Ondaro-Bell' );
+	const after = await openReader( rally.url );
+	check(
+		'Going back to the live blog keeps what was typed, over an older update',
+		( await after.read() ) === '1 Ondaro-Bell, DNF Solvane',
+		await after.read()
 	);
 }
 

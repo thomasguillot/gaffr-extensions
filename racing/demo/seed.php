@@ -212,16 +212,16 @@ dnq|Wren Ashgrove|Halvorne |1:29.774|        |
 	),
 	array(
 		array( '', 'weather', 'Dry and 24 degrees at Thornmere, with rain expected after three o’clock.', false ),
-		array( 'Lap 1', 'start', 'Lights out. Achterra holds the lead into the first turn.', true ),
-		array( 'Lap 1', 'overtake', 'Varnholt passes Caldesh around the outside.', false, 'Ilse Varnholt', '2' ),
-		array( 'Lap 12', 'boost', 'Ondaro uses his first power boost and closes to within a second of Caldesh.', false ),
-		array( 'Lap 19', 'pit-stop', 'Varnholt stops first, for hard tires. 2.4 seconds.', false, 'Ilse Varnholt' ),
-		array( 'Lap 23', 'incident', 'Torvill and Rourke touch at the hairpin. Torvill is in the barrier and says that she is fine.', false ),
-		array( 'Lap 23', 'safety-car', 'The safety car is out while the barrier is repaired.', true ),
-		array( 'Lap 24', 'retirement', '', false, 'Anneke Torvill', 'Collision' ),
-		array( 'Lap 27', 'green-flag', 'Racing again, with Achterra ahead of Varnholt and Caldesh.', false ),
-		array( 'Lap 34', 'penalty', 'Five seconds for Ondaro, for speeding in the pit lane.', false ),
-		array( 'Lap 41', 'overtake', 'Varnholt is through! She brakes later than Achterra into turn 4 and leads the race.', true, 'Ilse Varnholt', '1' ),
+		array( '1', 'start', 'Lights out. Achterra holds the lead into the first turn.', true ),
+		array( '1', 'overtake', 'Varnholt passes Caldesh around the outside.', false, 'Ilse Varnholt', '2' ),
+		array( '12', 'boost', 'Ondaro uses his first power boost and closes to within a second of Caldesh.', false ),
+		array( '19', 'pit-stop', 'Varnholt stops first, for hard tires. 2.4 seconds.', false, 'Ilse Varnholt' ),
+		array( '23', 'incident', 'Torvill and Rourke touch at the hairpin. Torvill is in the barrier and says that she is fine.', false, 'Anneke Torvill' ),
+		array( '23', 'safety-car', 'The safety car is out while the barrier is repaired.', true ),
+		array( '24', 'retirement', '', false, 'Anneke Torvill', 'Collision' ),
+		array( '27', 'green-flag', 'Racing again, with Achterra ahead of Varnholt and Caldesh.', false ),
+		array( '34', 'penalty', 'Five seconds, for speeding in the pit lane.', false, 'Rafe Ondaro' ),
+		array( '41', 'overtake', 'Varnholt is through! She brakes later than Achterra into turn 4 and leads the race.', true, 'Ilse Varnholt', '1' ),
 		array(
 			'rows' => gaffr_racing_demo_rows(
 				'state number name team grid gap pits best time',
@@ -239,8 +239,8 @@ dnf|77|Anneke Torvill|Sunderly |6 |      |1|1:24.733|Collision
 '
 			),
 		),
-		array( 'Lap 45', 'overtake', 'Veik has fresher tires and takes third from his teammate.', true, 'Joren Veik', '3' ),
-		array( 'Lap 48', 'fastest-lap', 'Varnholt pulls away.', false, 'Ilse Varnholt', '1:22.904' ),
+		array( '45', 'overtake', 'Veik has fresher tires and takes third from his teammate.', true, 'Joren Veik', '3' ),
+		array( '48', 'fastest-lap', 'Varnholt pulls away.', false, 'Ilse Varnholt', '1:22.904' ),
 	),
 	'live'
 );

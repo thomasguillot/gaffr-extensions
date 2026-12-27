@@ -19,6 +19,14 @@ function gaffr_racing_sport( $sports ) {
 	$sports['racing'] = array(
 		// None of the kinds that all sports share: a race has no cards, substitutions or halves.
 		'kinds'   => array(),
+		// A number that is typed alone is a lap.
+		'minute'  => array(
+			'label' => __( 'Lap, time or stage', 'gaffr-racing' ),
+			'short' => __( 'Lap', 'gaffr-racing' ),
+			'help'  => __( 'Such as 23, 3 h 45 or SS9. A number is a lap.', 'gaffr-racing' ),
+			/* translators: %s: number of a lap, such as 23. */
+			'text'  => _x( 'Lap %s', 'number of a lap', 'gaffr-racing' ),
+		),
 		'columns' => array(
 			'racing-team'    => array(
 				'short'    => __( 'Team', 'gaffr-racing' ),

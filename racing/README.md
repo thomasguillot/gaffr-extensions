@@ -33,15 +33,20 @@ What a page shows is made in PHP only. The editor has a plain grid of cells, and
 - **A block of its own for results.** Standings numbers its rows from 1 without gaps, so it has no ties, no classes and no cars that did not finish, and one row for each name. A sport has one set of columns there, and a race and a championship need different ones.
 - **One block for all results.** A race, a session, a class and a stage differ only in their columns.
 - **Championships use Standings.** It sorts by points and remembers who moved. The team of a driver is a column with text, which goes under the name on a phone.
-- **Results follow the live blog** in the same post, through the filter `gaffr_followers` of Gaffr. The state is worked out each time: the table in the post, or the one that was last published with **Update Results**, and then every later entry in the order of publishing. Laps do not decide the order, because "Lap 23", "3 h 45" and "SS9" cannot be compared.
-- **Nothing is guessed.** An entry without a driver, with a name that two cars have, or with a place that is not there changes nothing, and the editor says why.
-- **Gaps go when they are no longer true.** A car that changes places loses its time and gap, and so do those it passed. With a new leader all gaps go. The next pasted order brings them back.
+- **Results follow the live blog** in the same post, through the filter `gaffr_followers` of Gaffr. The state is worked out each time: the table in the post, or the one that was last published with **Update Results**, and then every later entry in the order of publishing. Laps do not decide the order, because "Lap 23", "3 h 45" and "SS9" cannot be compared. An entry that came in while an editor worked on a new order counts on top of it.
+- **The end is saved with the post.** When the live blog is set to Ended, the open editor puts the current table into the block, and Save keeps it. Later entries still count, and earlier ones are in it already. Somebody who opens the post after the end has a button for that.
+- **Nothing is guessed.** An entry without a driver, with a name that two cars have, or with a place that is not there changes nothing, and the editor says why. "+1" and "5 s" are no places.
+- **An overtake gains places.** A car that loses some has a penalty or an incident, so that no reader sees Overtake for it. Both take a new place, and neither needs one.
+- **Somebody is always first.** When the leader goes out, the next car takes the place, also where positions were typed.
+- **Values go when they are no longer true.** A car that changes places loses its time, gap, interval and points, and so do those it passed. Their laps go when the order no longer fits them. The next car loses its interval. With a new leader all gaps go. When a car goes out, those behind it lose their points. A disqualified car loses the fastest lap. The next pasted order brings them back.
+- **A paste during the race comes into the table.** Cars are matched by number or name, also by a short one such as "A. Varnholt". Columns that the paste does not have stay, by the same rules as after an entry. Cars that it does not have stay too, and the editor chooses at once whether they are retired or removed. Before the race a paste replaces the table.
+- **A number alone is a lap.** It is saved as typed and shows as "Lap 23" in the language of the site.
 - **One table follows.** The first in the post, or the one that was chosen. Qualifying starts as typed, because it is over.
 - **Stages are pasted.** No single entry says what a stage did to twenty times.
 - **A paste needs headings.** The order of the columns differs from one series to the next, and a wrong guess is hard to see.
 - **Positions are counted** unless they are typed, so a row can move. A typed one is for ties and for cars that were classified without finishing. Rows without a name or number do not count, on the page, in the editor and in the saved table alike.
 - **Places gained follow from the grid**, and only over the whole race. In a class, or from one stage to the next, type them.
-- **No kind has points or a team.** Gaffr has two sides, and a race does not. Five kinds have a driver, and some a second value, such as the new place.
+- **No kind has points or a team.** Gaffr has two sides, and a race does not. Seven kinds have a driver, and most a second value, such as the new place.
 - **One car for both safety cars.** The label next to it says which one it is.
 
 ## What is saved
@@ -53,7 +58,9 @@ These names are in posts and do not change:
 - in a row: `position`, `classPosition`, `state`, `fastest`, `name` and the columns in [includes/columns.php](includes/columns.php)
 - the states `dnf`, `dns`, `dsq`, `nc`, `dnq`, `wd` and `out`
 
-The block saves a plain table next to its attributes. It is the table in the post, and not the one that the live blog has changed. **Entered manually** in the toolbar writes the current one into the post. With the plugin a page never shows it. Without the plugin WordPress prints it as it is. A block that comes from a script has none until somebody saves the post in the editor.
+The block saves a plain table next to its attributes. It is the table in the post, and not the one that the live blog has changed since. The end of the live blog and **Entered manually** in the toolbar write the current one into the post. With the plugin a page never shows it. Without the plugin WordPress prints it as it is. A block that comes from a script has none until somebody changes the content of the post in the editor and saves it. A new title is not enough.
+
+Changes that are not published yet are in the browser, under `gaffr-racing-draft-` and the IDs of the post and the live blog.
 
 When you change `save()` in `assets/editor.js`, add the old one to `deprecated`, or the editor calls old posts invalid.
 

@@ -33,11 +33,13 @@
 	const { Path, SVG } = wp.primitives;
 	const {
 		fillCells,
+		getCar,
 		getCells,
 		getPositions,
 		isByClass,
 		isList,
 		isShown,
+		mergeResults,
 		readResults,
 		setState,
 		tidyRow,
@@ -211,14 +213,41 @@
 		);
 	}
 
+	const getDraftKey = ( postId, liveblogId ) =>
+		'gaffr-racing-draft-' + postId + '-' + liveblogId;
+
+	function readDraft( key ) {
+		try {
+			return JSON.parse( window.localStorage.getItem( key ) );
+		} catch {
+			return null;
+		}
+	}
+
+	function writeDraft( key, draft ) {
+		try {
+			if ( draft && ! draft.now.isStart ) {
+				window.localStorage.setItem(
+					key,
+					JSON.stringify( { ...draft, past: draft.past.slice( 0, 1 ), future: [] } )
+				);
+			} else {
+				window.localStorage.removeItem( key );
+			}
+		} catch {
+			// Private browsing or a full disk: the warning before leaving is still there.
+		}
+	}
+
 	/**
-	 * Keeps what is changed in a table that follows a live blog until it is published.
+	 * Keeps what is changed in a table that follows a live blog until it is published, also
+	 * when the page is loaded again.
 	 *
 	 * Without a live blog, and until it has started, changes go into the post.
 	 *
 	 * @param {Object} props Props of the block.
-	 * @return {Object} `attributes` that show now, `set( next )` to change some, `startStep()`
-	 *                  for undo, and what the bar above the table needs.
+	 * @return {Object} `attributes` that show now, `set( next, more )` to change some,
+	 *                  `startStep()` for undo, and what the bar above the table needs.
 	 */
 	function useResults( { attributes: saved, setAttributes, clientId, context } ) {
 		const {
@@ -228,7 +257,25 @@
 		const latest = useRef();
 		latest.current = saved;
 		const isNewStep = useRef( true );
-		const [ draft, setDraft ] = useState( null );
+		const [ drafts, setDrafts ] = useState( {} );
+		const getDraft = ( id ) => {
+			const key = getDraftKey( context.postId, id );
+			return id ? ( key in drafts ? drafts[ key ] : readDraft( key ) ) : null;
+		};
+		const hasStarted = ( { state, status } ) =>
+			!! state &&
+			( status !== 'not-started' ||
+				state.isUpdated ||
+				! hasSameTable(
+					readFields( state.attributes ),
+					readFields( state.before )
+				) );
+		// Typed before the start, and not saved with the post since.
+		const isTypedBefore = ( live ) =>
+			hasStarted( live ) &&
+			! live.state.isUpdated &&
+			! live.isKept &&
+			! hasSameTable( saved, readFields( live.state.before ) );
 
 		const follower = useFollower( {
 			name: NAME_OF_BLOCK,
@@ -247,30 +294,52 @@
 					}
 				};
 			},
+			isEditing: ( live ) => {
+				const draft = getDraft( live.liveblogId );
+				return ( !! draft && ! draft.now.isStart ) || isTypedBefore( live );
+			},
 		} );
-		const { state, status } = follower;
+		const { liveblogId, state } = follower;
+		const isLive = hasStarted( follower );
+		const isUnsaved = isTypedBefore( follower );
 		const current = state && readFields( state.attributes );
-		const before = state && readFields( state.before );
-		const isLive =
-			!! state &&
-			( status !== 'not-started' ||
-				state.isUpdated ||
-				! hasSameTable( current, before ) );
-		// Typed before the start, and not saved with the post since.
-		const isUnsaved =
-			isLive && ! state.isUpdated && ! hasSameTable( saved, before );
-		const changes = isLive
-			? draft ??
-			  ( isUnsaved
-					? { fields: pick( saved ), version: state.version, past: [] }
-					: null )
-			: null;
+		const draft = getDraft( liveblogId );
+		const setDraft = ( next ) => {
+			const key = getDraftKey( context.postId, liveblogId );
+			setDrafts( { ...drafts, [ key ]: next } );
+			writeDraft( key, next );
+		};
+		let changes = null;
+		if ( isLive && draft && ! draft.now.isStart ) {
+			changes = draft;
+		} else if ( isUnsaved ) {
+			changes = {
+				from: state,
+				now: { fields: pick( saved ), missing: [], note: '' },
+				past: [],
+				future: [],
+			};
+		}
 		const attributes = {
 			...saved,
-			...( changes ? changes.fields : isLive && current ),
+			...( changes ? changes.now.fields : isLive && current ),
 		};
+		const hasChanges = !! changes;
 
-		const set = ( next ) => {
+		useEffect( () => {
+			if ( ! hasChanges ) {
+				return;
+			}
+			const warn = ( event ) => {
+				event.preventDefault();
+				event.returnValue = true;
+			};
+			window.addEventListener( 'beforeunload', warn );
+			return () => window.removeEventListener( 'beforeunload', warn );
+		}, [ hasChanges ] );
+
+		// "more" is what the bar says about a pasted order: `missing` cars, and a `note`.
+		const set = ( next, more ) => {
 			const startsStep = isNewStep.current;
 			isNewStep.current = false;
 			if ( ! isLive ) {
@@ -280,26 +349,33 @@
 				setAttributes( next );
 				return;
 			}
-			const from = changes ?? {
-				fields: current,
-				version: state.version,
+			const { from, now, past } = changes ?? {
+				from: { version: state.version, asOf: state.asOf },
+				now: { fields: current, missing: [], note: '', isStart: true },
 				past: [],
 			};
 			setDraft( {
-				...from,
-				fields: { ...from.fields, ...next },
-				past:
-					startsStep || ! changes
-						? [ ...from.past, changes ? from.fields : null ]
-						: from.past,
+				from,
+				now: {
+					missing: now.missing,
+					note: now.note,
+					...more,
+					fields: { ...now.fields, ...next },
+				},
+				past: startsStep || ! changes ? [ ...past, now ] : past,
+				future: [],
 			} );
 		};
-		const undo = () => {
-			const fields = changes.past.at( -1 );
+		const step = ( back ) => {
+			const [ from, to ] = back ? [ 'past', 'future' ] : [ 'future', 'past' ];
+			const steps = ( changes ?? draft )[ from ];
 			isNewStep.current = true;
-			setDraft(
-				fields ? { ...changes, fields, past: changes.past.slice( 0, -1 ) } : null
-			);
+			setDraft( {
+				...( changes ?? draft ),
+				now: steps.at( -1 ),
+				[ from ]: steps.slice( 0, -1 ),
+				[ to ]: [ ...( changes ?? draft )[ to ], ( changes ?? draft ).now ],
+			} );
 		};
 
 		return {
@@ -309,22 +385,28 @@
 			startStep: () => {
 				isNewStep.current = true;
 			},
-			isFollowing: !! follower.liveblogId,
+			isFollowing: !! liveblogId,
 			isLive,
-			hasChanges: !! changes,
-			isOutdated: !! changes && changes.version !== state.version,
+			hasChanges,
+			missing: changes?.now.missing ?? [],
+			note: changes?.now.note ?? '',
+			isOutdated: hasChanges && changes.from.version !== state.version,
+			hasNewEntries: hasChanges && state.asOf[ 1 ] > changes.from.asOf[ 1 ],
 			canUndo: !! changes?.past.length,
-			undo,
+			canRedo: isLive && !! ( changes ?? draft )?.future.length,
+			undo: () => step( true ),
+			redo: () => step( false ),
 			discard: () => {
 				setDraft( null );
 				if ( isUnsaved ) {
-					setAttributes( before );
+					setAttributes( readFields( state.before ) );
 				}
 			},
 			update: async ( isForced ) => {
 				const failure = await follower.publish(
-					changes.fields,
-					isForced ? null : changes.version
+					changes.now.fields,
+					changes.from,
+					isForced
 				);
 				if ( ! failure ) {
 					setDraft( null );
@@ -381,11 +463,14 @@
 	 * Says that the table follows a live blog, and publishes changes to it.
 	 *
 	 * @param {Object}   props
-	 * @param {Object}   props.results See useResults().
-	 * @param {Function} props.onSave  Publishes. Gets whether to overwrite newer changes.
+	 * @param {Object}   props.results   See useResults().
+	 * @param {Function} props.onSave    Publishes. Gets whether to overwrite newer changes.
+	 * @param {Function} props.onMissing Decides about cars that a pasted order does not have.
+	 *                                   Gets a state, or nothing to remove them.
 	 */
-	function LiveBar( { results, onSave } ) {
-		const { hasChanges, isLive, isOutdated, isPublishing, state } = results;
+	function LiveBar( { results, onSave, onMissing } ) {
+		const { hasChanges, isLive, isOutdated, isPublishing, kept, missing, state } =
+			results;
 		if ( ! results.isFollowing || ( ! state && ! results.status ) ) {
 			return null;
 		}
@@ -402,45 +487,114 @@
 				},
 				text
 			);
-		let text = __(
-			'These results follow the live blog. Fill in the grid or the running order. Once the live blog has started, its entries change them.',
-			'gaffr-racing'
-		);
+		let texts = [
+			__(
+				'These results follow the live blog. Fill in the grid or the running order. Once the live blog has started, its entries change them.',
+				'gaffr-racing'
+			),
+		];
 		let buttons = [];
 		if ( ! state ) {
-			text = __(
-				'Save the post, and these results follow the live blog.',
-				'gaffr-racing'
-			);
-		} else if ( isOutdated ) {
-			text = __(
-				'The results have changed since you started, by an entry or by someone else.',
-				'gaffr-racing'
-			);
-			buttons = [
-				getButton( __( 'Keep Mine', 'gaffr-racing' ), () => onSave( true ), 'primary' ),
-				getButton( __( 'Use Theirs', 'gaffr-racing' ), results.discard, 'tertiary' ),
+			texts = [
+				__(
+					'Save the post, and these results follow the live blog.',
+					'gaffr-racing'
+				),
 			];
 		} else if ( hasChanges ) {
-			text = __(
-				'Readers do not see your changes yet. You do not have to save the post.',
-				'gaffr-racing'
-			);
-			buttons = [
-				getButton( __( 'Update Results', 'gaffr-racing' ), () => onSave( false ), 'primary' ),
-				getButton( __( 'Discard Changes', 'gaffr-racing' ), results.discard, 'tertiary' ),
+			texts = [
+				isOutdated
+					? __(
+							'Someone else has updated the results since you started. Entries count either way.',
+							'gaffr-racing'
+					  )
+					: __(
+							'Readers do not see your changes yet. You do not have to save the post.',
+							'gaffr-racing'
+					  ),
+				! isOutdated &&
+					results.hasNewEntries &&
+					__(
+						'Entries that came in since you started change your table when you update it.',
+						'gaffr-racing'
+					),
+				missing.length > 0 &&
+					sprintf(
+						/* translators: %s: names of drivers. */
+						__(
+							'Not in what you pasted, and still in the table: %s.',
+							'gaffr-racing'
+						),
+						missing.length > 6
+							? sprintf(
+									/* translators: 1: names of drivers, 2: number of others. */
+									__( '%1$s and %2$d more', 'gaffr-racing' ),
+									missing.slice( 0, 5 ).join( ', ' ),
+									missing.length - 5
+							  )
+							: missing.join( ', ' )
+					),
+				results.note,
 			];
+			buttons = isOutdated
+				? [
+						getButton( __( 'Keep Mine', 'gaffr-racing' ), () => onSave( true ), 'primary' ),
+						getButton( __( 'Use Theirs', 'gaffr-racing' ), results.discard, 'tertiary' ),
+				  ]
+				: [
+						getButton( __( 'Update Results', 'gaffr-racing' ), () => onSave( false ), 'primary' ),
+						missing.length > 0 &&
+							getButton(
+								__( 'Mark as Retired', 'gaffr-racing' ),
+								() => onMissing( 'dnf' ),
+								'secondary'
+							),
+						missing.length > 0 &&
+							getButton(
+								__( 'Remove from Table', 'gaffr-racing' ),
+								() => onMissing(),
+								'secondary'
+							),
+						getButton( __( 'Discard Changes', 'gaffr-racing' ), results.discard, 'tertiary' ),
+				  ];
+		} else if ( isLive && results.status === 'ended' ) {
+			texts = [
+				{
+					post: __(
+						'The live blog has ended, and the post has these results. You can still change them here, and later entries count.',
+						'gaffr-racing'
+					),
+					block: __(
+						'The live blog has ended. Save the post to keep these results in it.',
+						'gaffr-racing'
+					),
+				}[ kept ] ??
+					__(
+						'The live blog has ended, but these results are not in the post yet. Without this plugin, they would be gone.',
+						'gaffr-racing'
+					),
+			];
+			buttons = kept
+				? []
+				: [ getButton( __( 'Keep in Post', 'gaffr-racing' ), results.keepNow, 'primary' ) ];
 		} else if ( isLive ) {
-			text = __(
-				'These results follow the live blog. You can also change them here, or paste a new running order.',
-				'gaffr-racing'
-			);
+			texts = [
+				__(
+					'These results follow the live blog. You can also change them here, or paste a new running order.',
+					'gaffr-racing'
+				),
+			];
 		}
 		return el(
 			'div',
 			{ className: 'gaffr-racing-results__bar' },
-			el( 'p', null, text ),
-			results.error && el( 'p', null, results.error ),
+			el(
+				'div',
+				{ className: 'gaffr-racing-results__texts' },
+				...[ ...texts, results.error ]
+					.filter( Boolean )
+					.map( ( text ) => el( 'p', { key: text }, text ) )
+			),
 			buttons.length > 0 &&
 				el( 'div', { className: 'gaffr-racing-results__buttons' }, ...buttons )
 		);
@@ -466,14 +620,17 @@
 
 		// The editor joins changes of the same attributes into one step of undo, and here all
 		// cells are in one attribute. So a cell and a change of the rows start a new step.
-		const change = ( next ) =>
-			set( {
-				...next,
-				labels: withLabels( { ...attributes, ...next } ).labels,
-			} );
-		const changeAtOnce = ( next ) => {
+		const change = ( next, more ) =>
+			set(
+				{
+					...next,
+					labels: withLabels( { ...attributes, ...next } ).labels,
+				},
+				more
+			);
+		const changeAtOnce = ( next, more ) => {
 			startStep();
-			change( next );
+			change( next, more );
 			startStep();
 		};
 		const replaceRow = ( index, next ) =>
@@ -509,13 +666,19 @@
 			}
 			const isUndo =
 				event.key.toLowerCase() === 'z' && ! event.shiftKey && results.canUndo;
+			const isRedo =
+				( ( event.key.toLowerCase() === 'z' && event.shiftKey ) ||
+					event.key.toLowerCase() === 'y' ) &&
+				results.canRedo;
 			const isSave = event.key === 'Enter' && results.hasChanges;
-			if ( isUndo || isSave ) {
+			if ( isUndo || isRedo || isSave ) {
 				event.preventDefault();
 				event.stopPropagation();
 			}
 			if ( isUndo ) {
 				results.undo();
+			} else if ( isRedo ) {
+				results.redo();
 			} else if ( isSave && ! results.isPublishing ) {
 				save( false );
 			}
@@ -528,45 +691,114 @@
 			} );
 
 		const replaceBy = ( cells ) => {
-			const results = readResults( cells, {
+			const pasted = readResults( cells, {
 				...LABELS,
 				name: NAME,
 				...HEADINGS,
 				...labels,
 			} );
-			if ( ! results ) {
+			if ( ! pasted ) {
 				return false;
 			}
-			changeAtOnce( {
-				rows: results.rows,
-				columns: results.columns,
-				labels: { ...labels, ...results.labels },
-				groupByClass:
-					results.isGrouped ||
-					( groupByClass && results.columns.includes( 'class' ) ),
-			} );
-			const count = sprintf(
-				/* translators: %d: number of rows. */
-				_n(
-					'%d row pasted.',
-					'%d rows pasted.',
-					results.rows.length,
-					'gaffr-racing'
-				),
-				results.rows.length
+			// During the race a new order comes into the table. Before that it is a new one.
+			const isInto = results.isLive && rows.some( isShown );
+			const merged = isInto && mergeResults( attributes, pasted );
+			const { cleared, missing, ...next } = merged || {
+				rows: pasted.rows,
+				columns: pasted.columns,
+				isGrouped: pasted.isGrouped,
+				cleared: [],
+				missing: [],
+			};
+			const notes = [];
+			if ( isInto && ! merged ) {
+				notes.push(
+					__(
+						'Most of these drivers were not in the table, so the pasted one has replaced it.',
+						'gaffr-racing'
+					)
+				);
+			}
+			if ( cleared.length ) {
+				notes.push(
+					sprintf(
+						/* translators: %s: headings of a table, such as "Laps, Points". */
+						__(
+							'Cleared where they are no longer true: %s.',
+							'gaffr-racing'
+						),
+						cleared.map( ( key ) => getLabel( attributes, key ) ).join( ', ' )
+					)
+				);
+			}
+			if ( pasted.ignored.length ) {
+				notes.push(
+					sprintf(
+						/* translators: %s: headings of a table, such as "Speed, Tires". */
+						__( 'Left out: %s.', 'gaffr-racing' ),
+						pasted.ignored.join( ', ' )
+					)
+				);
+			}
+			changeAtOnce(
+				{
+					rows: next.rows,
+					columns: next.columns,
+					labels: { ...labels, ...pasted.labels },
+					groupByClass:
+						next.isGrouped ||
+						( groupByClass && next.columns.includes( 'class' ) ),
+				},
+				{ missing, note: notes.join( ' ' ) }
 			);
 			say(
-				results.ignored.length
-					? count +
-							' ' +
-							sprintf(
-								/* translators: %s: headings of a table, such as "Speed, Tires". */
-								__( 'Left out: %s.', 'gaffr-racing' ),
-								results.ignored.join( ', ' )
-							)
-					: count
+				[
+					sprintf(
+						/* translators: %d: number of rows. */
+						_n(
+							'%d row pasted.',
+							'%d rows pasted.',
+							pasted.rows.length,
+							'gaffr-racing'
+						),
+						pasted.rows.length
+					),
+					...notes,
+				].join( ' ' )
 			);
 			return true;
+		};
+		const decideMissing = ( state ) => {
+			node.current.focus();
+			const isMissing = ( row ) => results.missing.includes( getCar( row ) );
+			const others = rows.filter( ( row ) => ! isMissing( row ) );
+			const out = rows
+				.filter( isMissing )
+				.map( ( { number, name, crew, class: group, team, car, grid, laps } ) =>
+					tidyRow( {
+						number,
+						name,
+						crew,
+						class: group,
+						team,
+						car,
+						grid,
+						laps,
+						state,
+					} )
+				);
+			changeAtOnce(
+				{
+					rows: state
+						? [
+								...others.filter( ( row ) => ! row.state ),
+								...out,
+								...others.filter( ( row ) => row.state ),
+						  ]
+						: others,
+				},
+				{ missing: [] }
+			);
 		};
 		const askForHeadings = () =>
 			say(
@@ -623,7 +855,7 @@
 			onKeyDownCapture: onShortcut,
 		} );
 		const bar =
-			! isInPreview && el( LiveBar, { results, onSave: save } );
+			! isInPreview && el( LiveBar, { results, onSave: save, onMissing: decideMissing } );
 		const source = el( SourceMenu, results );
 
 		const insertRow = ( index ) => {

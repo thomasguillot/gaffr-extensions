@@ -15,8 +15,14 @@ vm.runInNewContext(
 	fs.readFileSync( path.join( __dirname, '../assets/table.js' ), 'utf8' ),
 	context
 );
-const { fillCells, getCells, getPositions, readResults, setState } =
-	context.window.gaffrRacing;
+const {
+	fillCells,
+	getCells,
+	getPositions,
+	mergeResults,
+	readResults,
+	setState,
+} = context.window.gaffrRacing;
 
 // Values from the other context have other prototypes.
 const plain = ( value ) => JSON.parse( JSON.stringify( value ?? null ) );
@@ -320,4 +326,143 @@ test( 'Reads arrows, invisible characters and headings of the block', () => {
 		rows.map( ( { change, time } ) => [ change, time ] ),
 		[ [ '+2', '58.1' ], [ '-1', '58.2' ], [ '0', '58.3' ] ]
 	);
+} );
+
+// Reads a paste into a table, and gives it in short: position or state, name and values.
+const merge = ( before, keys, ...lines ) => {
+	const result = plain(
+		mergeResults(
+			{ columns: [], ...before },
+			readResults( getCells( '', lines.join( '\n' ) ) )
+		)
+	);
+	if ( ! result ) {
+		return null;
+	}
+	const places = getPositions( result.rows, result.isGrouped );
+	return {
+		...result,
+		table: result.rows
+			.map( ( row, index ) =>
+				[
+					places[ index ] || row.state,
+					row.name,
+					...keys.map( ( key ) => row[ key ] ?? '-' ),
+				].join( ' ' )
+			)
+			.join( ', ' ),
+	};
+};
+const race = {
+	columns: [ 'number', 'team', 'grid', 'laps', 'gap', 'interval', 'points' ],
+	rows: [
+		[ '1', 'Ann Lee', '52', '', '', '25' ],
+		[ '2', 'Bob Brack', '52', '+1', '+1', '18' ],
+		[ '3', 'Cy Dorn', '51', '+9', '+8', '15' ],
+		[ '4', 'Dee Veik', '51', '+12', '+3', '12' ],
+	].map( ( [ number, name, laps, gap, interval, points ] ) => ( {
+		number,
+		name,
+		team: 'Quillgate',
+		grid: number,
+		laps,
+		gap: gap || undefined,
+		interval: interval || undefined,
+		points,
+	} ) ),
+};
+
+test( 'A paste during the race keeps the columns that it does not have', () => {
+	const { table, columns, missing, cleared } = merge(
+		race,
+		[ 'team', 'grid', 'laps', 'gap', 'interval', 'points' ],
+		'Pos\tDriver\tGap',
+		'1\tANN LEE\t',
+		'2\tC. Dorn\t+0.5',
+		'3\tBrack\t+2',
+		'4\tDee Veik\t+14'
+	);
+	assert.equal(
+		table,
+		'1 Ann Lee Quillgate 1 52 - - 25, 2 Cy Dorn Quillgate 3 - +0.5 - -, 3 Bob Brack Quillgate 2 - +2 - -, 4 Dee Veik Quillgate 4 51 +14 - 12'
+	);
+	assert.deepEqual( columns.sort(), [ ...race.columns ].sort() );
+	assert.deepEqual( missing, [] );
+	assert.deepEqual( cleared, [ 'laps', 'interval', 'points' ] );
+} );
+
+test( 'A paste with only an order keeps the gaps that are still true', () => {
+	assert.equal(
+		merge(
+			race,
+			[ 'gap', 'interval' ],
+			'Pos\tNo\tDriver',
+			'1\t1\tAnn Lee',
+			'2\t2\tBob Brack',
+			'3\t4\tDee Veik',
+			'4\t3\tCy Dorn'
+		).table,
+		'1 Ann Lee - -, 2 Bob Brack +1 +1, 3 Dee Veik - -, 4 Cy Dorn - -'
+	);
+} );
+
+test( 'A paste names the cars that it does not have, and keeps them', () => {
+	const out = {
+		...race,
+		rows: race.rows.map( ( row ) =>
+			row.name === 'Bob Brack'
+				? { ...row, state: 'dnf', time: 'Gearbox' }
+				: row
+		),
+	};
+	const top = merge( out, [], 'Pos\tDriver', '1\tDee Veik', '2\tAnn Lee' );
+	assert.equal( top.table, '1 Dee Veik, 2 Ann Lee, 3 Cy Dorn, dnf Bob Brack' );
+	assert.deepEqual( top.missing, [ 'Cy Dorn' ] );
+
+	const rest = merge( race, [], 'Pos\tDriver', '3\tDee Veik', '4\tCy Dorn' );
+	assert.equal( rest.table, '1 Ann Lee, 2 Bob Brack, 3 Dee Veik, 4 Cy Dorn' );
+
+	const listed = merge(
+		out,
+		[ 'time' ],
+		'Pos\tDriver\tGap',
+		'1\tCy Dorn\t',
+		'2\tAnn Lee\t+3',
+		'3\tDee Veik\t+4',
+		'4\tBob Brack\t'
+	);
+	assert.equal(
+		listed.table,
+		'1 Cy Dorn -, 2 Ann Lee -, 3 Dee Veik -, dnf Bob Brack Gearbox'
+	);
+	const back = merge( out, [], 'Pos\tDriver', '1\tBob Brack', '2\tAnn Lee' );
+	assert.ok( back.table.startsWith( '1 Bob Brack, 2 Ann Lee, 3 Cy Dorn' ) );
+} );
+
+test( 'A paste about other cars is not brought together', () => {
+	assert.equal( merge( race, [], 'Pos\tDriver', '1\tZed', '2\tYan' ), null );
+} );
+
+test( 'A paste of the whole order keeps the classes', () => {
+	const classes = {
+		columns: [ 'class' ],
+		groupByClass: true,
+		rows: [
+			{ name: 'Ann', class: 'P', number: '1', crew: 'Lee / I. Varnholt' },
+			{ name: 'Gus', class: 'GT', number: '51' },
+			{ name: 'Bob', class: 'P', number: '2' },
+			{ name: 'Hal', class: 'GT', number: '52' },
+		],
+	};
+	const { table, isGrouped } = merge(
+		classes,
+		[ 'class' ],
+		'Pos\tNo\tDriver',
+		'1\t2\tBob',
+		'2\t1\tVARNHOLT',
+		'3\t52\tHal',
+		'4\t51\tGus'
+	);
+	assert.equal( isGrouped, true );
+	assert.equal( table, '1 Bob P, 2 Ann P, 1 Hal GT, 2 Gus GT' );
 } );
