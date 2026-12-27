@@ -1,6 +1,6 @@
 <?php
 /**
- * Seeds a made-up rugby match, a sevens lineup and a table on a throwaway site.
+ * Seeds a made-up rugby league with a match, a table and a sevens lineup on a throwaway site.
  *
  * Run with "wp eval-file demo/seed.php" when Gaffr and this plugin are active. Running
  * it again replaces the posts.
@@ -50,10 +50,11 @@ function gaffr_rugby_demo_players( $names, $first, $captain = '' ) {
  * @param string $slug    Slug.
  * @param string $title   Title.
  * @param string $content Content.
+ * @param string $type    Post type.
  * @return int Post ID.
  */
-function gaffr_rugby_demo_post( $slug, $title, $content ) {
-	$old = get_page_by_path( $slug, OBJECT, 'post' );
+function gaffr_rugby_demo_post( $slug, $title, $content, $type = 'post' ) {
+	$old = get_page_by_path( $slug, OBJECT, $type );
 	if ( $old ) {
 		wp_delete_post( $old->ID, true );
 	}
@@ -62,6 +63,7 @@ function gaffr_rugby_demo_post( $slug, $title, $content ) {
 			array(
 				'post_name'    => $slug,
 				'post_title'   => $title,
+				'post_type'    => $type,
 				'post_content' => $content,
 				'post_status'  => 'publish',
 				'post_author'  => get_current_user_id(),
@@ -71,25 +73,99 @@ function gaffr_rugby_demo_post( $slug, $title, $content ) {
 }
 
 /**
- * Send a request about a live blog, as the editor does.
+ * Send a request, as the editor does.
  *
  * @param string $method Method.
- * @param string $path   Post ID, live blog ID, and the path after them.
+ * @param string $path   Path after "/gaffr/v1/".
  * @param array  $params Parameters.
+ * @return array Answer.
  */
 function gaffr_rugby_demo_send( $method, $path, $params ) {
-	$request = new WP_REST_Request( $method, '/gaffr/v1/liveblogs/' . $path );
+	$request = new WP_REST_Request( $method, '/gaffr/v1/' . $path );
 	$request->set_body_params( $params );
 	$response = rest_do_request( $request );
 	if ( $response->is_error() ) {
 		WP_CLI::error( $response->as_error() );
 	}
+	return $response->get_data();
 }
 
 /**
- * Seed the live match.
+ * Seed the league, with the table before round 9 and two of its three matches. The live blog
+ * adds its own.
+ *
+ * @return int Post ID.
  */
-function gaffr_rugby_demo_match() {
+function gaffr_rugby_demo_league() {
+	$teams = array();
+	foreach ( array(
+		array( 'Saltmarrow', 8, 6, 0, 2, 207, 160, 6, 30 ),
+		array( 'Brackenholt', 8, 6, 0, 2, 214, 147, 5, 29 ),
+		array( 'Port Vessel', 8, 5, 1, 2, 200, 159, 6, 28 ),
+		array( 'Withy Cross', 8, 4, 1, 3, 178, 177, 3, 21 ),
+		array( 'Sandrell', 8, 2, 0, 6, 133, 205, 3, 11 ),
+		array( 'Osmery End', 8, 0, 0, 8, 111, 195, 3, 3 ),
+	) as $row ) {
+		$name  = array_shift( $row );
+		$slug  = sanitize_title( $name );
+		$crest = file_exists( __DIR__ . '/crests/' . $slug . '.svg' ) ? array( 'crest' => gaffr_rugby_demo_crest( $slug ) ) : array();
+
+		$teams[] = array(
+			'id'    => $slug,
+			'name'  => $name,
+			'start' => array_combine( array( 'played', 'won', 'drawn', 'lost', 'for', 'against', 'rugby-bonus', 'points' ), $row ),
+		) + $crest;
+	}
+	$league = gaffr_rugby_demo_post(
+		'seven-tides-league',
+		'Seven Tides League',
+		gaffr_rugby_block(
+			'gaffr/competition',
+			array(
+				'sport' => 'rugby',
+				'teams' => $teams,
+			)
+		),
+		'gaffr_competition'
+	);
+	foreach ( array(
+		array( 'port-vessel', 'withy-cross', 19, 12, 3, 2 ),
+		array( 'sandrell', 'osmery-end', 31, 10, 4, 1 ),
+	) as list( $home, $away, $home_score, $away_score, $home_tries, $away_tries ) ) {
+		$match = gaffr_rugby_demo_send(
+			'POST',
+			'competitions/' . $league . '/matches',
+			array(
+				'home'    => $home,
+				'away'    => $away,
+				'kickoff' => time() - 3 * HOUR_IN_SECONDS,
+			)
+		);
+		gaffr_rugby_demo_send(
+			'PUT',
+			'competitions/' . $league . '/matches/' . $match['id'],
+			array(
+				'status' => 'full-time',
+				'home'   => array(
+					'score' => $home_score,
+					'tries' => $home_tries,
+				),
+				'away'   => array(
+					'score' => $away_score,
+					'tries' => $away_tries,
+				),
+			)
+		);
+	}
+	return $league;
+}
+
+/**
+ * Seed the match.
+ *
+ * @param int $league ID of the league.
+ */
+function gaffr_rugby_demo_match( $league ) {
 	$lineup = gaffr_rugby_attributes( 'gaffr/lineup' );
 	$stats  = array();
 	foreach ( array(
@@ -119,16 +195,23 @@ function gaffr_rugby_demo_match() {
 		gaffr_rugby_block(
 			'gaffr/scoreboard',
 			array(
-				'homeName'    => 'Brackenholt',
-				'awayName'    => 'Saltmarrow',
-				'homeCrest'   => gaffr_rugby_demo_crest( 'brackenholt' ),
-				'awayCrest'   => gaffr_rugby_demo_crest( 'saltmarrow' ),
-				'competition' => 'Seven Tides League, round 9',
-				'venue'       => 'Tidemill Park',
+				'homeName' => 'Brackenholt',
+				'awayName' => 'Saltmarrow',
+				'venue'    => 'Tidemill Park',
 			)
 		)
 		. gaffr_rugby_block( 'gaffr/timeline', gaffr_rugby_attributes( 'gaffr/timeline' ) )
-		. gaffr_rugby_block( 'gaffr/liveblog', array( 'liveblogId' => $id ) + gaffr_rugby_attributes( 'gaffr/liveblog' ) )
+		. gaffr_rugby_block( 'gaffr/live-scores' )
+		. gaffr_rugby_block(
+			'gaffr/liveblog',
+			array(
+				'liveblogId'  => $id,
+				'competition' => $league,
+				'homeTeam'    => 'brackenholt',
+				'awayTeam'    => 'saltmarrow',
+				'kickoff'     => time() - 2 * HOUR_IN_SECONDS,
+			) + gaffr_rugby_attributes( 'gaffr/liveblog' )
+		)
 		. gaffr_rugby_block( 'gaffr/match-stats', array(), $stats )
 		. gaffr_rugby_block(
 			'gaffr/lineup',
@@ -152,7 +235,7 @@ function gaffr_rugby_demo_match() {
 		)
 	);
 
-	gaffr_rugby_demo_send( 'PUT', $post_id . '/' . $id, array( 'status' => 'live' ) );
+	gaffr_rugby_demo_send( 'PUT', 'liveblogs/' . $post_id . '/' . $id, array( 'status' => 'live' ) );
 	foreach ( array(
 		array( '1', 'kick-off', '', '', 'Garrick gets us under way into the breeze.' ),
 		array( '6', 'rugby-penalty', 'home', 'Quillan', 'Offside in front of the posts, and an easy three.' ),
@@ -180,7 +263,7 @@ function gaffr_rugby_demo_match() {
 		$entry += array( '', '', '', '', '', '' );
 		gaffr_rugby_demo_send(
 			'POST',
-			$post_id . '/' . $id . '/entries',
+			'liveblogs/' . $post_id . '/' . $id . '/entries',
 			array(
 				'minute'    => $entry[0],
 				'kind'      => $entry[1],
@@ -192,32 +275,23 @@ function gaffr_rugby_demo_match() {
 			)
 		);
 	}
-	gaffr_rugby_demo_send( 'PUT', $post_id . '/' . $id, array( 'status' => 'ended' ) );
+	gaffr_rugby_demo_send( 'PUT', 'liveblogs/' . $post_id . '/' . $id, array( 'status' => 'ended' ) );
 }
 
 /**
  * Seed the table and a sevens team.
+ *
+ * @param int $league ID of the league.
  */
-function gaffr_rugby_demo_table() {
-	$rows = array();
-	foreach ( array(
-		array( 'Brackenholt', 9, 7, 0, 2, '241', '168', 5, 33 ),
-		array( 'Port Vessel', 9, 6, 1, 2, '219', '171', 6, 32 ),
-		array( 'Saltmarrow', 9, 6, 0, 3, '228', '187', 7, 31 ),
-		array( 'Withy Cross', 9, 4, 1, 4, '190', '196', 4, 22 ),
-		array( 'Sandrell', 9, 3, 0, 6, '164', '215', 4, 16 ),
-		array( 'Osmery End', 9, 0, 0, 9, '121', '226', 3, 3 ),
-	) as $row ) {
-		$rows[] = array_map( 'strval', array_combine( array( 'team', 'played', 'won', 'drawn', 'lost', 'for', 'against', 'rugby-bonus', 'points' ), $row ) );
-	}
+function gaffr_rugby_demo_table( $league ) {
 	gaffr_rugby_demo_post(
 		'seven-tides-table',
 		'Seven Tides League',
 		gaffr_rugby_block(
 			'gaffr/standings',
 			array(
-				'caption' => 'Seven Tides League',
-				'rows'    => $rows,
+				'source'      => 'competition',
+				'competition' => $league,
 			) + gaffr_rugby_attributes( 'gaffr/standings' )
 		)
 	);
@@ -238,6 +312,7 @@ function gaffr_rugby_demo_table() {
 }
 
 wp_set_current_user( get_users( array( 'role' => 'administrator' ) )[0]->ID );
-gaffr_rugby_demo_match();
-gaffr_rugby_demo_table();
+$gaffr_rugby_demo_league = gaffr_rugby_demo_league();
+gaffr_rugby_demo_match( $gaffr_rugby_demo_league );
+gaffr_rugby_demo_table( $gaffr_rugby_demo_league );
 WP_CLI::success( 'Open /brackenholt-saltmarrow/, /seven-tides-table/ and /saltmarrow-sevens/.' );

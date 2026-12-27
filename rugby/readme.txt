@@ -18,6 +18,7 @@ Gaffr has blocks for match days: a live blog, a scoreboard, a timeline, stats, l
 * **Scoreboard.** It adds up the points and lists who scored, when and how: "Quillan 6′ (pen), 18′ (con)".
 * **Lineup.** Fifteens or sevens on a rugby field, with the replacements. Yellow and red cards and replacements come from the live blog, or enter them by hand.
 * **Standings.** Points for, points against, and bonus points have columns of their own. The points difference is worked out.
+* **Competitions.** The table of a league follows every match on every page, with the bonus points for tries and close defeats.
 * **Match stats.** Start with territory, carries, lineouts and more, and change them as you like.
 
 You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service.
@@ -34,7 +35,7 @@ The plugin is also an example of how to add a sport to Gaffr. It is a few small 
 
 1. Install and activate Gaffr.
 2. Download gaffr-rugby.zip from the [latest release](https://github.com/thomasguillot/gaffr-extensions/releases/latest). In Plugins, choose Add Plugin, then Upload Plugin, and activate it.
-3. In a new post, open the block inserter, choose Patterns, then Rugby, and add Rugby Live Match or Rugby Match Report.
+3. In a new post, open the block inserter, choose Patterns, then Rugby, and add Rugby Live Match, the same with tabs, or Rugby Match Report.
 
 Or search the block inserter for "rugby" and add one block at a time.
 
@@ -58,7 +59,13 @@ Select the lineup and choose Sevens in its toolbar, where it says Fifteens.
 
 = Does it work out bonus points? =
 
-No. Competitions award them in different ways, so you type them into the table. The sum in the points column is yours too.
+In a competition, yes. A win is four points and a draw two. There is a bonus point for four tries, penalty tries included, and one for a defeat by seven or fewer. You can turn off either one, change the points for a win or a draw, and correct a result by hand. For a match without a live blog, type the tries next to the score.
+
+The other ways to award them, such as for three tries more than the other team, are not in it. In a table that you type yourself, the bonus points and the sum are yours.
+
+= Which team is first when two are level on points? =
+
+The one with the better points difference, then the one that has scored more. If your league decides in another way, choose By hand under Teams Level on Points.
 
 = Where are the points for and against? =
 
