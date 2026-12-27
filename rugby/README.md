@@ -2,7 +2,7 @@
 
 Rugby union and sevens for [Gaffr](https://github.com/thomasguillot/gaffr), and an example of how to add a sport to it.
 
-An extension of Gaffr is an ordinary WordPress plugin. It adds no blocks: it tells the blocks of Gaffr about another sport, with three filters, and offers them to editors with block variations and patterns. This one is five short PHP files. There is no JavaScript, no CSS and no build step.
+An extension of Gaffr is an ordinary WordPress plugin. It adds no blocks: it tells the blocks of Gaffr about another sport, with three filters, and offers them to editors with block variations and patterns. This one is six short PHP files. There is no JavaScript, no CSS and no build step.
 
 What the plugin does for editors is in [readme.txt](readme.txt).
 
