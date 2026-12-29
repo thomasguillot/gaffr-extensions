@@ -41,11 +41,19 @@ Or search the block inserter for "rugby" and add one block at a time.
 
 WordPress does not offer updates for this plugin. To update it, upload the zip of the new version in the same way and choose to replace the current one.
 
+== Documentation ==
+
+How to set up the plugin and use it, step by step and with pictures: https://gaffr.space.fast
+
+For AI assistants, a list of all the documentation pages: https://gaffr.space.fast/llms.txt
+
 == Frequently Asked Questions ==
 
 = How do I enter a minute after 40 or 80? =
 
 Type 40+2 or 80+1. Then the scoreboard knows that it is before halftime or full time. In sevens, type 7+1 or 14+1.
+
+Halftime can do without its minute. It then comes after the stoppage time of the half, in fifteens and in sevens.
 
 = How do I enter a yellow card that becomes a red card? =
 
@@ -63,6 +71,10 @@ In a competition, yes. A win is four points and a draw two. There is a bonus poi
 
 The other ways to award them, such as for three tries more than the other team, are not in it. In a table that you type yourself, the bonus points and the sum are yours.
 
+= Can a competition be a sevens tournament? =
+
+A competition is for a league, with one table. The table of a tournament with pools is one that you type: add Rugby Standings for each pool.
+
 = Which team is first when two are level on points? =
 
 The one with the better points difference, then the one that has scored more. If your league decides in another way, choose By hand under Teams Level on Points.
@@ -77,7 +89,7 @@ No. League has other points for the same scores, and thirteen players.
 
 = What happens when I turn it off? =
 
-Scores, names, minutes and texts stay. The rugby labels and icons no longer show, and neither do the notes that say how points were scored, the markings of the field and the bonus points. The fifteen then stand in rows with the front row at the bottom. All of it is back when you turn the plugin on again.
+Scores, names, minutes and texts stay. The rugby labels and icons no longer show, and neither do the notes that say how points were scored, the markings of the field and the bonus points. The fifteen then stand in rows with the front row at the bottom. A table that follows a competition does not show, because it would be wrong without the bonus points. The scores of the matches do. All of it is back when you turn the plugin on again.
 
 == Changelog ==
 

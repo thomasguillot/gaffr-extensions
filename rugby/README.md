@@ -13,7 +13,7 @@ What the plugin does for editors is in [readme.txt](readme.txt).
 | [gaffr-rugby.php](gaffr-rugby.php) | Plugin header. Says so when Gaffr is missing. | `Requires Plugins` |
 | [includes/icons.php](includes/icons.php) | Draws the ball, the posts and a red card with a clock. | `gaffr_icons` |
 | [includes/kinds.php](includes/kinds.php) | What can happen in a match: a label, an icon and the points. | `gaffr_kinds` |
-| [includes/sport.php](includes/sport.php) | The columns of a table, the points for a result, the places of the players and the markings of the field. | `gaffr_sports` |
+| [includes/sport.php](includes/sport.php) | The columns of a table, the minutes at which halves end, the points for a result, the places of the players and the markings of the field. | `gaffr_sports` |
 | [includes/variations.php](includes/variations.php) | Rugby versions of five blocks in the inserter. | `get_block_type_variations` |
 | [includes/patterns.php](includes/patterns.php) | A live match on one page or in tabs, and a match report to start from. | `register_block_pattern()` |
 
@@ -35,6 +35,7 @@ An extension must not break old posts when it goes. Gaffr helps, and this plugin
 
 - Gaffr saves the points with each entry, so the score stays, and so do the names and minutes of the scorers. Without the plugin the notes such as "(con)" are gone, and a penalty try is only a minute.
 - The numbers of a formation, `3-2-3-2-4-1`, add up to fifteen. Without the plugin, Gaffr puts the players in rows of that size. It starts at the bottom, so the front row is then at the bottom of the field and the full-back at the top.
+- A table that follows a competition does not show without the plugin, because it would be wrong without the bonus points. The live scores do.
 - Words that Gaffr does not have, such as "Replacements" and "Points difference", are saved in the block by the variation.
 
 ## Make your own
@@ -83,6 +84,8 @@ These slugs are saved in posts, so you cannot change them later. The sport has i
 
 Draw your icons in `includes/icons.php` first, then change the kinds in `includes/kinds.php`, which use them by name. These kinds of Gaffr are there in every sport, so leave them out: Update, Yellow card, Red card, Substitution, Kickoff, Halftime and Full time. An editor can rename them in each live blog.
 
+A kind with points is a key event by itself, so the timeline shows it. Give `key_event` to one without points that belongs there too, such as the 20-minute red card here.
+
 Goal and VAR review are only for soccer. A sport with goals adds its own:
 
 ```php
@@ -97,7 +100,7 @@ Try it now. Put your folder in `wp-content/plugins` as `gaffr-hockey`, or link i
 
 ### 4. Change the sport
 
-In `includes/sport.php`, change the columns, formations and field, or remove what you do not need. All three are optional.
+In `includes/sport.php`, change the columns, formations and field, or remove what you do not need. All three are optional. So are `ends`, the minutes at which the parts of a match end. With them, halftime goes after the stoppage time also when an editor leaves out its minute.
 
 `table` is for the competitions of Gaffr: what a win is worth, what an editor types besides the score, and which team is first when two are level. `bonus` is a function that gets both teams and the settings, and returns the bonus points of one. Leave `table` out, and your sport has no competitions.
 
@@ -137,6 +140,7 @@ What an extension can and cannot do yet is in [Add another sport](https://github
 - **A lineup shows yellow and red cards and substitutions**, which are Gaffr's own. Gaffr has no marks in a lineup for the kinds of an extension, so tries and the 20-minute red card are in the live blog, the timeline and, for tries, the scoreboard.
 - **The slug of the sport is `rugby`**, without the name of this plugin. Another rugby plugin can then take over the posts. Icons, kinds and the column for bonus points start with `rugby-`.
 - **Bonus points only in a competition.** Four tries, and a defeat by seven or fewer, are the most common rules. Each can be turned off. The rule of three tries more than the other team is not in it. In a table that is typed, nobody can work them out.
+- **A competition is a league**, with one table for all teams. The pools of a sevens tournament are tables that somebody types.
 - **Teams level on points** go by points difference, then by points scored. Leagues differ here, and some count wins first: an editor can choose the order by hand.
 - **The patterns have their own helpers** for columns and tabs, because those of Gaffr are private.
 - **No rugby league.** Its scores are worth other points, so it needs kinds of its own.
@@ -156,6 +160,7 @@ The browser test adds the blocks and patterns in the editor, looks for errors, a
 
 ```bash
 npm install
+npx playwright install chromium
 SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" node rugby/tests/browser.mjs
 ```
 
@@ -171,10 +176,16 @@ Variations save words such as "Replacements" in the post, so those stay in the l
 
 ## Demo
 
-[demo/seed.php](demo/seed.php) makes a made-up league on a throwaway site, with a match, its table and a sevens lineup. Running it again replaces them:
+[demo/seed.php](demo/seed.php) makes a made-up league on a throwaway site, with a match, its table and a sevens lineup, and sets the permalinks to the name of the post. Running it again replaces them:
 
 ```bash
 wp eval-file wp-content/plugins/gaffr-rugby/demo/seed.php
+```
+
+Or open it in Playground, with a built copy of Gaffr. In this folder, run:
+
+```bash
+npx @wp-playground/cli@latest server --port=9485 --blueprint=demo/blueprint-local.json --mount=/path/to/gaffr:/wordpress/wp-content/plugins/gaffr --mount=.:/wordpress/wp-content/plugins/gaffr-rugby
 ```
 
 The clubs, players and places are invented, and the crests were drawn for this demo. `demo/`, `tests/` and this file are not in the plugin zip.

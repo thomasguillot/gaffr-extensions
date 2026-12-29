@@ -37,6 +37,12 @@ Or search the block inserter for "racing" and add one block at a time.
 
 WordPress does not offer updates for this plugin. To update it, upload the zip of the new version in the same way and choose to replace the current one.
 
+== Documentation ==
+
+How to set up the plugin and use it, step by step and with pictures: https://gaffr.space.fast
+
+For AI assistants, a list of all the documentation pages: https://gaffr.space.fast/llms.txt
+
 == Frequently Asked Questions ==
 
 = How do I paste results? =
