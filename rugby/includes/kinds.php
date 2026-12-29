@@ -57,9 +57,11 @@ function gaffr_rugby_kinds( $kinds ) {
 			'team'  => true,
 		),
 		'rugby-red-card-20' => array(
-			'label' => __( '20-minute red card', 'gaffr-rugby' ),
-			'icon'  => 'rugby-red-card-20',
-			'team'  => true,
+			'label'     => __( '20-minute red card', 'gaffr-rugby' ),
+			'icon'      => 'rugby-red-card-20',
+			'team'      => true,
+			// It goes into the timeline by itself, as any red card.
+			'key_event' => true,
 		),
 		'rugby-review'      => array(
 			'label' => __( 'TMO review', 'gaffr-rugby' ),

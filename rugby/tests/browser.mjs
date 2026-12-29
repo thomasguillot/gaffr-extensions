@@ -135,7 +135,17 @@ check(
 	) && ! offered.some( ( name ) => [ 'Goal', 'VAR review' ].includes( name ) ),
 	offered
 );
-await page.keyboard.press( 'Escape' );
+await page
+	.getByRole( 'menuitemradio', { name: '20-minute red card' } )
+	.click();
+check(
+	'A 20-minute red card is a key event, for the timeline',
+	( await canvas
+		.locator( '.gaffr-entry-form' )
+		.first()
+		.getByRole( 'button', { name: 'Mark as key event' } )
+		.getAttribute( 'aria-pressed' ) ) === 'true'
+);
 
 await select( page, 'gaffr/lineup' );
 const lineup = canvas.locator( '.wp-block-gaffr-lineup' ).first();
