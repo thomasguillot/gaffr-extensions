@@ -1,0 +1,31 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Gaffr Rugby demo",
+		"description": "A made-up rugby league with a match, a table and a sevens lineup.",
+		"author": "thomasguillot"
+	},
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "7.2"
+	},
+	"landingPage": "/brackenholt-saltmarrow/",
+	"steps": [
+		{
+			"step": "activatePlugin",
+			"pluginPath": "gaffr/gaffr.php"
+		},
+		{
+			"step": "activatePlugin",
+			"pluginPath": "gaffr-rugby/gaffr-rugby.php"
+		},
+		{
+			"step": "wp-cli",
+			"command": "wp eval-file /wordpress/wp-content/plugins/gaffr-rugby/demo/seed.php"
+		},
+		{
+			"step": "login",
+			"username": "admin"
+		}
+	]
+}

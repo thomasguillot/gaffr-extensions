@@ -312,6 +312,11 @@ function gaffr_rugby_demo_table( $league ) {
 }
 
 wp_set_current_user( get_users( array( 'role' => 'administrator' ) )[0]->ID );
+
+global $wp_rewrite;
+$wp_rewrite->set_permalink_structure( '/%postname%/' );
+flush_rewrite_rules();
+
 $gaffr_rugby_demo_league = gaffr_rugby_demo_league();
 gaffr_rugby_demo_match( $gaffr_rugby_demo_league );
 gaffr_rugby_demo_table( $gaffr_rugby_demo_league );
