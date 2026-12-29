@@ -37,18 +37,7 @@ In a Docker container, mount `rugby/` as `wp-content/plugins/gaffr-rugby` instea
 
 ## Development
 
-Needs PHP 8.3 and Composer, and Node 26 for the releases and the browser tests.
-
-```bash
-composer install
-composer lint            # coding standards of every extension
-composer test            # tests of every extension
-npm test                 # tests of the scripts, and of extensions with JavaScript
-npm install
-npm run release:archive  # a zip of every extension in release/
-```
-
-The tests need a copy of WordPress and Gaffr. See the [README of an extension](rugby/README.md#tests).
+[AGENTS.md](AGENTS.md) has the rules for a change and how to open a pull request. [Install and check](AGENTS.md#install-and-check) says what the tools need, what every command does, and how to start a local site with the demo of an extension.
 
 ## Releases
 

@@ -39,6 +39,7 @@ Needs Node 22.22 or later (CI has the version in `.nvmrc`), PHP 8.3 or later wit
 
 ```sh
 npm ci && composer install
+npx playwright install chromium   # for all browser tests
 ```
 
 | Command | What it does |
@@ -46,7 +47,7 @@ npm ci && composer install
 | `npm test` | The tests of the scripts and of JavaScript without WordPress |
 | `composer lint` | The PHP of every extension. `composer lint:fix` corrects what it can, and ends with an error when it has corrected something |
 | `npm run release:archive` | A zip of every extension in `release/` |
-| `node racing/tests/paste.mjs` | Reads tables from the clipboard of spreadsheets. Needs `npx playwright install chromium` |
+| `node racing/tests/paste.mjs` | Reads tables from the clipboard of spreadsheets. Needs no WordPress |
 
 These need WordPress and a built copy of Gaffr:
 
@@ -65,13 +66,40 @@ node racing/tests/live.mjs
 - [ci.yml](.github/workflows/ci.yml) has every step to make the site and its database. Use a throwaway site: the tests delete what is in it.
 - The browser tests need Gaffr and the extension active, and the demo content of the extension.
 
-A site to look at, with your checkout. In the folder `racing`:
+A site to look at, with your checkout and the demo. In the folder `racing`:
 
 ```sh
 npx @wp-playground/cli@latest server --port=9485 --blueprint=demo/blueprint-local.json --mount=../../gaffr:/wordpress/wp-content/plugins/gaffr --mount=.:/wordpress/wp-content/plugins/gaffr-racing
 ```
 
-Rugby has no blueprint. Copy the one of Racing, put `gaffr-rugby` in place of `gaffr-racing`, and do not commit it.
+Or in the folder `rugby`:
+
+```sh
+npx @wp-playground/cli@latest server --port=9486 --blueprint=demo/blueprint-local.json --mount=../../gaffr:/wordpress/wp-content/plugins/gaffr --mount=.:/wordpress/wp-content/plugins/gaffr-rugby
+```
+
+- Both need Gaffr next to this repository, built as above. The start says "WordPress latest", but the blueprint picks 7.2.
+- The site signs you in as `admin`. When you are signed out, go to `/wp-admin/`: the password is `password`. On a site of your own, `wp user update admin --user_pass=password` sets one.
+
+### Look at a change
+
+- **Widths.** 320, 390 and 1280 pixels, in a light and in a dark group.
+- **Right to left.** Set **Site Language** to العربية under **Settings**, **General**. The texts of the extension stay in English, and the page turns around.
+- **A classic theme.** Add Twenty Twenty-One under **Appearance**, **Themes**. Such a theme styles every button and table of a page, so some mistakes show only there.
+
+### Before you open a pull request
+
+```sh
+composer lint
+npm test
+npm run release:archive
+export WP_TESTS_DIR=/path/to/wordpress-develop/tests/phpunit GAFFR_DIR=../gaffr
+composer test
+WP_MULTISITE=1 composer test
+```
+
+- Then the browser tests of the extension that you changed. When you changed a text, also write its [`.pot` file](#what-changes-together).
+- CI runs all of them again, apart from the `.pot` file. When you cannot run one, say so in the pull request.
 
 ## Rules for a change
 
@@ -223,14 +251,16 @@ Keep the second one a draft until the release. Merged earlier, the website would
 | --- | --- |
 | `fix:`, `perf:` | A patch |
 | `feat:` | A minor version |
-| `feat!:`, or `BREAKING CHANGE:` in the footer | A major version |
+| `feat!:` | A major version |
 | `docs:`, `test:`, `refactor:`, `style:`, `build:`, `ci:`, `chore:` | Nothing |
 | Any type with the scope `demo` | Nothing |
 
 - The subject has at most 72 characters, starts with a small letter and has no period at the end.
 - The subject of a `fix` or `feat` is a line in the public changelog. Write it for the people who use the plugin: what they notice, not what you did.
+- A commit has a subject line only, without a body or trailers.
 - One change in one commit, with its tests and docs.
-- Open the pull request against `main`. Say what changes for people, and list what you did not test. The branch can have any name.
+- Open an issue first for a new extension, a new block, a type or column that many would see, or anything that changes how saved posts look. A fix or better docs needs none.
+- [Run the checks](#before-you-open-a-pull-request), then open the pull request against `main` and fill in [its template](.github/PULL_REQUEST_TEMPLATE.md), also when you open it from the command line. The branch can have any name.
 - When people can see the change, attach a picture from before and one from after to the pull request. The one from before is in `images/` on the website, or comes from the same script with `main` as the branch.
 - Use the folder as the scope: `feat(rugby): add a kind for a scrum`. The line is then only in the changelog of that extension. A commit without a scope is in all of them.
 - All extensions have one version and are released together.

@@ -86,13 +86,13 @@ Run them in the root of the repository. The [README of Gaffr Rugby](../rugby/REA
 
 ```bash
 npm install
+npx playwright install chromium
 node racing/tests/paste.mjs
 ```
 
 The other browser test pastes tables, types in cells, saves a post and opens it again, and checks the demo with axe-core. It needs a throwaway site with both plugins active and the demo content:
 
 ```bash
-npm install
 SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" node racing/tests/browser.mjs
 ```
 
