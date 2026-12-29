@@ -53,7 +53,7 @@ For AI assistants, a list of all the documentation pages: https://gaffr.space.fa
 
 Type 40+2 or 80+1. Then the scoreboard knows that it is before halftime or full time. In sevens, type 7+1 or 14+1.
 
-Halftime can do without its minute. It then comes after the stoppage time of the half, in fifteens and in sevens.
+For halftime, type 40, or 7 in sevens. That is always right. Without a minute, halftime comes after the stoppage time of the half when your last entry is from its final minutes.
 
 = How do I enter a yellow card that becomes a red card? =
 
