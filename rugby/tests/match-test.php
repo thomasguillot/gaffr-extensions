@@ -203,6 +203,24 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Halftime without a minute comes after the stoppage time, in both lengths of a match.
+	 */
+	public function test_halftime_without_a_minute() {
+		foreach ( array( array( '38', '40+2' ), array( '6', '7+1' ) ) as list( $last, $late ) ) {
+			$this->write_post( 'rugby' );
+			$this->play( array( array( $last, 'rugby-penalty', 'home', 'Quillan' ), array( '', 'half-time' ), array( $late, 'rugby-drop-goal', 'away', 'Garrick' ) ) );
+			$this->assertSame( array( '3-3', 'Halftime', 'live' ), array_slice( $this->read_score(), 0, 3 ) );
+		}
+	}
+
+	/**
+	 * A 20-minute red card is a key event, as any red card.
+	 */
+	public function test_red_card_is_a_key_event() {
+		$this->assertTrue( gaffr_rugby_kinds( array() )['rugby-red-card-20']['key_event'] );
+	}
+
+	/**
 	 * The score, names and minutes stay without the plugin, also in an entry that is
 	 * edited meanwhile, and the notes and labels come back with it.
 	 */
