@@ -116,8 +116,9 @@ function gaffr_rugby_patterns() {
 	$timeline = gaffr_rugby_block( 'gaffr/timeline', gaffr_rugby_attributes( 'gaffr/timeline' ) );
 	$stats    = gaffr_rugby_block( 'gaffr/match-stats', array(), gaffr_rugby_stats() );
 	// Both show the competition that is chosen in the live blog.
-	$scores = gaffr_rugby_block( 'gaffr/live-scores' );
-	$table  = gaffr_rugby_block(
+	$has_league = gaffr_rugby_has_competitions();
+	$scores     = gaffr_rugby_block( 'gaffr/live-scores' );
+	$table      = gaffr_rugby_block(
 		'gaffr/standings',
 		array(
 			'source'       => 'competition',
@@ -129,11 +130,13 @@ function gaffr_rugby_patterns() {
 		'gaffr-rugby/live-match',
 		array(
 			'title'       => __( 'Rugby Live Match', 'gaffr-rugby' ),
-			'description' => __( 'Scoreboard, live scores, table, live blog, timeline, stats and lineups under each other.', 'gaffr-rugby' ),
+			'description' => $has_league
+				? __( 'Scoreboard, live scores, table, live blog, timeline, stats and lineups under each other.', 'gaffr-rugby' )
+				: __( 'Scoreboard, live blog, timeline, stats and lineups under each other.', 'gaffr-rugby' ),
 			'categories'  => array( 'gaffr-rugby' ),
 			'postTypes'   => array( 'post', 'page' ),
 			'content'     => $board
-				. gaffr_rugby_columns( array( $scores, $table ) )
+				. ( $has_league ? gaffr_rugby_columns( array( $scores, $table ) ) : '' )
 				. $feed
 				. $timeline
 				. gaffr_rugby_heading( __( 'By the numbers', 'gaffr-rugby' ) ) . $stats
@@ -145,7 +148,9 @@ function gaffr_rugby_patterns() {
 		'gaffr-rugby/live-match-tabs',
 		array(
 			'title'       => __( 'Rugby Live Match with Tabs', 'gaffr-rugby' ),
-			'description' => __( 'A scoreboard, and tabs with the live blog, stats, lineups, table and live scores.', 'gaffr-rugby' ),
+			'description' => $has_league
+				? __( 'A scoreboard, and tabs with the live blog, stats, lineups, table and live scores.', 'gaffr-rugby' )
+				: __( 'A scoreboard, and tabs with the live blog, stats and lineups.', 'gaffr-rugby' ),
 			'categories'  => array( 'gaffr-rugby' ),
 			'postTypes'   => array( 'post', 'page' ),
 			'content'     => $board . gaffr_rugby_tabs(
@@ -153,9 +158,10 @@ function gaffr_rugby_patterns() {
 					'live'    => array( _x( 'Live', 'tab', 'gaffr-rugby' ), $feed ),
 					'stats'   => array( _x( 'Stats', 'tab', 'gaffr-rugby' ), $timeline . $stats ),
 					'lineups' => array( _x( 'Lineups', 'tab', 'gaffr-rugby' ), gaffr_rugby_columns( gaffr_rugby_lineups(), false ) ),
-					'table'   => array( _x( 'Table', 'tab', 'gaffr-rugby' ), $table ),
-					'scores'  => array( _x( 'Scores', 'tab', 'gaffr-rugby' ), $scores ),
-				)
+				) + ( $has_league ? array(
+					'table'  => array( _x( 'Table', 'tab', 'gaffr-rugby' ), $table ),
+					'scores' => array( _x( 'Scores', 'tab', 'gaffr-rugby' ), $scores ),
+				) : array() )
 			),
 		)
 	);

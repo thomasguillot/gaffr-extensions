@@ -93,6 +93,35 @@ class Gaffr_Rugby_Plugin_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A Gaffr from before competitions has no live scores, and no table that follows them. The
+	 * patterns leave both out, and an administrator reads why.
+	 */
+	public function test_gaffr_without_competitions() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+		$scores = WP_Block_Type_Registry::get_instance()->unregister( 'gaffr/live-scores' );
+		gaffr_rugby_patterns();
+		$get     = static fn( $name ) => WP_Block_Patterns_Registry::get_instance()->get_registered( 'gaffr-rugby/' . $name );
+		$without = array( $get( 'live-match' ), $get( 'live-match-tabs' ) );
+		ob_start();
+		gaffr_rugby_missing_notice();
+		$text = ob_get_clean();
+		WP_Block_Type_Registry::get_instance()->register( $scores );
+		gaffr_rugby_patterns();
+
+		$this->assertStringContainsString( 'Update Gaffr', $text );
+		foreach ( $without as $pattern ) {
+			$this->assertDoesNotMatchRegularExpression( '/live-scores|gaffr\/standings|id="(table|scores)"/', $pattern['content'] );
+			$this->assertStringNotContainsString( 'table', $pattern['description'] );
+			$this->assertStringContainsString( 'wp:gaffr/timeline', $pattern['content'] );
+		}
+		$this->assertSame( 3, substr_count( $without[1]['content'], '<button' ) );
+		$this->assertStringContainsString( 'wp:gaffr/live-scores', $get( 'live-match' )['content'] );
+	}
+
+	/**
 	 * Without the plugin, the numbers of a formation have to place the same team.
 	 */
 	public function test_formations_add_up() {

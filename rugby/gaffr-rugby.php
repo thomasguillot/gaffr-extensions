@@ -40,14 +40,25 @@ function gaffr_rugby_has_gaffr() {
 }
 
 /**
- * Say what is missing without Gaffr.
+ * Whether this version of Gaffr has competitions, with live scores and a table that follows.
+ *
+ * @return bool
+ */
+function gaffr_rugby_has_competitions() {
+	return WP_Block_Type_Registry::get_instance()->is_registered( 'gaffr/live-scores' );
+}
+
+/**
+ * Say what is missing without Gaffr, or with an old one.
  */
 function gaffr_rugby_missing_notice() {
-	if ( gaffr_rugby_has_gaffr() || ! current_user_can( 'activate_plugins' ) ) {
+	if ( ( gaffr_rugby_has_gaffr() && gaffr_rugby_has_competitions() ) || ! current_user_can( 'activate_plugins' ) ) {
 		return;
 	}
 	wp_admin_notice(
-		esc_html__( 'Gaffr Rugby adds rugby to the blocks of Gaffr. To use it, install and activate Gaffr 1.0 or later.', 'gaffr-rugby' ),
+		gaffr_rugby_has_gaffr()
+			? esc_html__( 'Gaffr Rugby has live scores and league tables, and this version of Gaffr does not know them. Update Gaffr to use them.', 'gaffr-rugby' )
+			: esc_html__( 'Gaffr Rugby adds rugby to the blocks of Gaffr. To use it, install and activate Gaffr 1.0 or later.', 'gaffr-rugby' ),
 		array( 'type' => 'info' )
 	);
 }
