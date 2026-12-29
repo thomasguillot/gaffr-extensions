@@ -203,10 +203,10 @@ class Gaffr_Rugby_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Halftime without a minute comes after the stoppage time, in both lengths of a match.
+	 * Halftime without a minute comes after the stoppage time, in both lengths of a match and in extra time.
 	 */
 	public function test_halftime_without_a_minute() {
-		foreach ( array( array( '38', '40+2' ), array( '6', '7+1' ) ) as list( $last, $late ) ) {
+		foreach ( array( array( '38', '40+2' ), array( '6', '7+1' ), array( '82', '90+1' ), array( '92', '100+1' ) ) as list( $last, $late ) ) {
 			$this->write_post( 'rugby' );
 			$this->play( array( array( $last, 'rugby-penalty', 'home', 'Quillan' ), array( '', 'half-time' ), array( $late, 'rugby-drop-goal', 'away', 'Garrick' ) ) );
 			$this->assertSame( array( '3-3', 'Halftime', 'live' ), array_slice( $this->read_score(), 0, 3 ) );

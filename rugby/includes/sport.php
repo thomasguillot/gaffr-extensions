@@ -21,8 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 function gaffr_rugby_sport( $sports ) {
 	$sports['rugby'] = array(
 		'label'      => __( 'Rugby', 'gaffr-rugby' ),
-		// The halves of sevens, and of fifteens.
-		'ends'       => array( 7, 14, 40, 80 ),
+		// The halves of sevens, and of fifteens with extra time.
+		'ends'       => array( 7, 14, 40, 80, 90, 100 ),
 		'columns'    => array(
 			'played'      => array(
 				'short' => _x( 'P', 'played', 'gaffr-rugby' ),
