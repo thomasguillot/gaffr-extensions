@@ -437,4 +437,80 @@ for ( const width of [ 320, 390, 1440 ] ) {
 	}
 }
 
+// A Row and a Stack give their children the width of the content, and results have none of their own.
+const layouts = runPHP( `
+	$demo    = get_page_by_path( 'racing-circuit', OBJECT, 'post' );
+	$find    = static function ( $blocks ) use ( &$find ) {
+		foreach ( $blocks as $block ) {
+			$found = 'gaffr-racing/results' === $block['blockName'] ? $block : $find( $block['innerBlocks'] );
+			if ( $found ) {
+				return $found;
+			}
+		}
+		return null;
+	};
+	$results = serialize_block( $find( parse_blocks( $demo->post_content ) ) );
+	$group   = static function ( $content, $layout, $name = '' ) {
+		return get_comment_delimited_block_content( 'core/group', array( 'className' => $name, 'layout' => $layout ), '<div class="wp-block-group ' . $name . '">' . $content . '</div>' );
+	};
+	$row     = array( 'type' => 'flex', 'flexWrap' => 'nowrap' );
+	$stack   = array( 'type' => 'flex', 'orientation' => 'vertical' );
+	$plain   = array( 'type' => 'constrained' );
+	$part    = wp_insert_post( array( 'post_type' => 'wp_template_part', 'post_status' => 'publish', 'post_name' => 'racing-menu', 'post_title' => 'Racing menu', 'post_content' => wp_slash( $results ) ) );
+	wp_set_object_terms( $part, get_stylesheet(), 'wp_theme' );
+	wp_set_object_terms( $part, 'navigation-overlay', 'wp_template_part_area' );
+	$menu    = '<!-- wp:navigation {"overlayMenu":"always","overlay":"racing-menu"} --><!-- wp:home-link /--><!-- /wp:navigation -->';
+	$posts   = array(
+		'Stack'            => $group( $results, $stack ),
+		'Group in a Stack' => $group( $group( $results, $plain ), $stack ),
+		'Group in a Row'   => $group( $group( $results, $plain ), $row ),
+		'menu'             => $group( $group( $menu, array( 'type' => 'flex' ), 'racing-tools' ), $row ),
+	);
+	$result  = array( 'part' => $part, 'posts' => array() );
+	foreach ( $posts as $name => $content ) {
+		$id                       = wp_insert_post( array( 'post_title' => $name, 'post_status' => 'publish', 'post_content' => wp_slash( $content ) ) );
+		$result['posts'][ $name ] = array( $id, get_permalink( $id ) );
+	}
+` );
+const layoutContext = await browser.newContext( { ignoreHTTPSErrors: true } );
+const layoutReader = await layoutContext.newPage();
+const getWidth = async ( locator ) =>
+	Math.round( ( await locator.boundingBox() )?.width ?? 0 );
+for ( const [ name, [ id, url ] ] of Object.entries( layouts.posts ) ) {
+	await layoutReader.goto( url );
+	if ( name === 'menu' ) {
+		const width = await getWidth( layoutReader.locator( '.racing-tools' ) );
+		check(
+			'A group around the menu button stays as wide as the button',
+			width > 0 && width < 120,
+			width
+		);
+		continue;
+	}
+	const shown = await getWidth(
+		layoutReader.locator( '.wp-block-gaffr-racing-results' )
+	);
+	const editor = await openEditor( 'post.php?post=' + id + '&action=edit' );
+	const block = editor
+		.frameLocator( 'iframe[name="editor-canvas"]' )
+		.locator( '.wp-block-gaffr-racing-results' );
+	await block.waitFor( { state: 'attached' } );
+	const edited = await getWidth( block );
+	check(
+		'The results have a width in: ' + name,
+		shown >= 120 && edited >= 120,
+		'editor ' + edited + ', reader ' + shown
+	);
+	await editor.close();
+}
+await layoutContext.close();
+runPHP(
+	'foreach ( ' +
+		JSON.stringify( [
+			layouts.part,
+			...Object.values( layouts.posts ).map( ( [ id ] ) => id ),
+		] ) +
+		' as $id ) { wp_delete_post( $id, true ); } $result = true;'
+);
+
 await end();

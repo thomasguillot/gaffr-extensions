@@ -17,7 +17,11 @@
 	padding-inline: max(var(--wp--style--root--padding-left, 1rem), (100% - var(--wp--style--global--wide-size, 100%)) / 2);
 }
 
-:where(.is-layout-flex > .wp-block-gaffr-racing-results) {
+:where(.is-layout-flex > :is(.wp-block-gaffr-racing-results, :is(.wp-block-group, .wp-block-columns):is(:has(.wp-block-gaffr-racing-results:not(.wp-block-navigation *)), .wp-block-navigation :has(.wp-block-gaffr-racing-results)))) {
+	inline-size: 100%;
+}
+
+:where(.is-layout-flex:not(.is-vertical) > :is(.wp-block-gaffr-racing-results, :is(.wp-block-group, .wp-block-columns):is(:has(.wp-block-gaffr-racing-results:not(.wp-block-navigation *)), .wp-block-navigation :has(.wp-block-gaffr-racing-results)))) {
 	flex: 1 1 min(100%, 18rem);
 }
 
